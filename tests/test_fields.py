@@ -55,3 +55,17 @@ def test_evidence_points_at_the_letter():
     for f in ("member_name", "service_denied", "stated_reason"):
         ev = getattr(ex, f).evidence
         assert text[ev.start:ev.end] == ev.text
+
+
+def test_scan_broken_label_and_value():
+    text = ("Enrollee | Jordan Haddad\nItem\n| continued stay at a skilled nursing facility\n"
+            "Rationale | The request does\nnot meet Medicare's\nmedical necessity requirements.\n")
+    ex = extract(text)
+    assert ex.service_denied.value == "continued stay at a skilled nursing facility"
+    assert ex.stated_reason.value == "The request does not meet Medicare's medical necessity requirements."
+    assert ex.reason_category.value == "not_medically_necessary"
+
+
+def test_scan_confused_characters_in_reason():
+    from denialpath.extract.classify import classify_reason
+    assert classify_reason("This service is cxcluded fromcoverage")[0].value == "not_covered_benefit"

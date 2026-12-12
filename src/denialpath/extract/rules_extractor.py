@@ -12,6 +12,7 @@ from typing import Optional
 from denialpath.extract.classify import classify_reason
 from denialpath.extract.dates import find_dates
 from denialpath.extract.fields import Pair, best_pairs
+from denialpath.extract.ocr import tolerant
 from denialpath.extract.safety import neutralize
 from denialpath.models import DenialExtraction, Evidence, Extracted, ItemType
 
@@ -166,9 +167,14 @@ def extract_member(text: str) -> Extracted:
     return Extracted()
 
 
+def _search(pat: str, text: str) -> Optional[re.Match]:
+    """Exact pattern first; a scan-tolerant version only if the exact one finds nothing."""
+    return re.search(pat, text, FLAGS) or re.search(tolerant(pat), text, FLAGS)
+
+
 def extract_service(text: str) -> Extracted:
     for pat in SERVICE_PATTERNS:
-        m = re.search(pat, text, FLAGS)
+        m = _search(pat, text)
         if not m:
             continue
         start = m.end()
@@ -187,7 +193,7 @@ def extract_service(text: str) -> Extracted:
 
 def extract_reason(text: str) -> Extracted:
     for pat in REASON_PATTERNS:
-        m = re.search(pat, text, FLAGS)
+        m = _search(pat, text)
         if not m:
             continue
         start = m.end()
@@ -276,6 +282,11 @@ def extract(text: str) -> DenialExtraction:
     out.item_type = infer_item_type(clean, out.service_denied)
     cat, conf = classify_reason(out.stated_reason.value or "")
     out.reason_category = Extracted(value=cat.value, evidence=out.stated_reason.evidence, confidence=conf)
+    # Values read as one line even when a scan broke them; the evidence keeps the letter's own text.
+    for field in ("plan_name", "member_name", "service_denied", "stated_reason", "requesting_provider"):
+        ex: Extracted = getattr(out, field)
+        if isinstance(ex.value, str):
+            ex.value = re.sub(r"\s+", " ", ex.value).strip()
     # Evidence must point at the original text; neutralize() kept offsets, so re-slice from it.
     for field in ("plan_name", "notice_date", "request_received_date", "member_name", "service_denied",
                   "stated_reason", "requesting_provider"):
