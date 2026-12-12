@@ -167,8 +167,8 @@ def build_draft(
 
     if dl is not None:
         if dl.is_late:
-            add("I know this request is being filed after the usual deadline, and I am asking the plan to extend the "
-                "time for good cause (42 CFR 422.582(c)).", ["MA-RECON-LATE", "RULE:MA-RECON-GOOD-CAUSE"])
+            add("The filing deadline has passed, and I ask the plan to extend the time for filing for good cause "
+                "(42 CFR 422.582(c)).", ["MA-RECON-LATE", "RULE:MA-RECON-GOOD-CAUSE"])
             add(f"The reason it is late: {blank('why the request could not be filed on time')}", [], "blank")
         else:
             add("This request is filed within the 60 days allowed after receipt of the notice "
@@ -183,7 +183,10 @@ def build_draft(
         if not arg:
             continue
         sentence, follow = arg
-        add(sentence, [rp.passage.id])
+        claim, _, ask = sentence.partition(" Please ")
+        add(claim, [rp.passage.id])
+        if ask:
+            add("Please " + ask, [], "ask")  # a request to the plan, not a statement of law
         if follow:
             add(f"In my case: {blank(follow)}", [], "blank")
         used += 1

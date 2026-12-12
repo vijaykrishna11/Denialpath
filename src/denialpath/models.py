@@ -113,7 +113,7 @@ class RetrievedPassage(BaseModel):
 class DraftSentence(BaseModel):
     text: str
     citations: list[str] = Field(default_factory=list)  # passage ids, "LETTER", or "RULE:<id>"
-    kind: str = "claim"  # claim | request | blank | boilerplate
+    kind: str = "claim"  # claim | request | ask | blank | boilerplate
 
 
 class Draft(BaseModel):
