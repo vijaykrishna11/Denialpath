@@ -7,6 +7,7 @@ passages or rules it rests on, and the verifier checks them.
 """
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from denialpath.models import (
@@ -124,6 +125,13 @@ def _field(value: Optional[str], what: str) -> str:
     return value.strip().rstrip(".") if value else blank(what)
 
 
+def _first_person(phrase: str) -> str:
+    """The notice speaks to the member ("your discharge"); the letter speaks as the member."""
+    phrase = re.sub(r"\byour\b", "my", phrase)
+    phrase = re.sub(r"\bYour\b", "My", phrase)
+    return re.sub(r"\byou\b", "me", phrase)
+
+
 def build_draft(
     ex: DenialExtraction,
     dl: Optional[DeadlineResult],
@@ -139,7 +147,7 @@ def build_draft(
 
     plan = _field(ex.plan_name.value, "plan name")
     member = _field(ex.member_name.value, "member name")
-    service = _field(ex.service_denied.value, "the service that was denied")
+    service = _first_person(_field(ex.service_denied.value, "the service that was denied"))
     notice = ex.get_date("notice_date")
     notice_txt = _d(notice) if notice else blank("date on the denial notice")
     kind_word = "expedited (fast) reconsideration" if expedited else "reconsideration"
@@ -190,7 +198,7 @@ def build_draft(
         if dl is not None and dl.expedited_available:
             add("I am asking for an expedited decision because applying the standard timeframe could seriously "
                 "jeopardize my life, health or ability to regain maximum function (42 CFR 422.584(c)).",
-                ["MA-EXPEDITED", "RULE:MA-EXPEDITED"])
+                ["MA-EXPEDITED", "RULE:MA-RECON-EXPEDITED"])
             add(f"Why waiting would harm my health: {blank('your doctor can state this, and a doctor’s request must be expedited')}",
                 [], "blank")
         # an expedited request on a payment denial is not allowed; the summary explains it
@@ -225,20 +233,20 @@ def build_summary(dl: Optional[DeadlineResult], ex: DenialExtraction) -> list[Dr
             citations=["RULE:MA-RECON-FILING", "MA-RECON-DEADLINE", "CMS-PARTC-RECON"]))
     if dl.expedited_available:
         out.append(DraftSentence(
-            text="You or any doctor can ask for a fast (expedited) decision if waiting could seriously harm your "
-                 f"health. The plan then has {dl.plan_decision_expedited} to decide.",
-            citations=["RULE:MA-EXPEDITED", "RULE:MA-RECON-TIMEFRAMES", "MA-EXPEDITED"]))
+            text="You or any physician can ask for an expedited (fast) decision if the standard timeframe could "
+                 f"seriously jeopardize your life or health. The plan then has {dl.plan_decision_expedited} to decide.",
+            citations=["RULE:MA-RECON-EXPEDITED", "RULE:MA-RECON-TIMEFRAMES", "MA-EXPEDITED"]))
     else:
         out.append(DraftSentence(
             text="A fast (expedited) appeal isn't available for a payment denial.",
-            citations=["RULE:MA-EXPEDITED", "MA-EXPEDITED"]))
+            citations=["RULE:MA-RECON-EXPEDITED", "MA-EXPEDITED"]))
     out.append(DraftSentence(
         text=f"For a standard request the plan has {dl.plan_decision_standard} to decide.",
         citations=["RULE:MA-RECON-TIMEFRAMES", "MA-RECON-TIMEFRAMES"]))
     out.append(DraftSentence(
         text="If the plan keeps its denial, it must send your case to an independent review entity on its own; "
              "you don't file a separate request for that.",
-        citations=["RULE:MA-IRE", "MA-IRE"]))
+        citations=["RULE:MA-IRE-AUTO-FORWARD", "MA-IRE"]))
     if dl.initial_decision_late:
         out.append(DraftSentence(
             text=f"The plan's first decision was due by {_d(dl.initial_decision_due)}, and the notice is dated later. "
