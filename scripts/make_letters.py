@@ -311,8 +311,75 @@ date of this letter.
 """
 
 
+# Third held-out set, written before any work on generalizing the extractor and committed
+# before the extractor was changed. Never used for tuning.
+def tmpl_k(c, rng):
+    rec = f"Received: {c['received_s']}\n" if c.get("received_s") else ""
+    return f"""{plan_short(c['plan'])} Member Appeals & Grievances
+{c['plan']}
+
+LETTER DATE {c['date_s']}
+
+MEMBER NAME: {c['name']}
+MEMBER ID: {c['member_id']}
+{rec}PROVIDER: {c['provider']}
+
+DECISION: DENIED
+WHAT WAS REQUESTED: {c['service']}
+WHY: {c['reason'][0].upper() + c['reason'][1:]}
+
+APPEAL RIGHTS: Request a reconsideration within 65 days of the letter date.
+"""
+
+
+def tmpl_l(c, rng):
+    rec = f" We got this request on {c['received_s']}." if c.get("received_s") else ""
+    return f"""Dated {c['date_s']}
+
+Hello {c['name']},
+
+Thank you for being a member of {c['plan']}.{rec} We're writing about the request
+your provider, {c['provider']}, made for {c['service']}. Unfortunately we can't approve it.
+Here is why: {c['reason']}
+
+You can appeal. Contact us within 65 days of the date of this letter, or sooner if your health
+can't wait, in which case ask for a fast appeal.
+"""
+
+
+def tmpl_m(c, rng):
+    rec = f"Request date      {c['received_s']}\n" if c.get("received_s") else ""
+    return f"""{c['plan']}
+COVERAGE DETERMINATION NOTICE
+
+Issued            {c['date_s']}
+Covered person    {c['name']}
+Member number     {c['member_id']}
+{rec}Requested by      {c['provider']}
+
+Not approved: {c['service']}.
+Basis for decision: {c['reason'][0].upper() + c['reason'][1:]}
+
+You have 65 days from the issue date to ask for a reconsideration.
+"""
+
+
+def tmpl_n(c, rng):
+    return f"""{c['plan']} - Prior Authorization Department
+Re: {c['name']} (ID {c['member_id']})
+{c['date_s']}
+
+Our clinical team has completed its review of the prior authorization submitted by {c['provider']}.
+Item or service: {c['service']}
+Outcome: Denied. {c['reason'][0].upper() + c['reason'][1:]}
+
+To appeal, send a written reconsideration request within 65 days of this notice.
+"""
+
+
 DEV = [tmpl_a, tmpl_b, tmpl_c, tmpl_d]
 HELDOUT_2 = [tmpl_h, tmpl_i, tmpl_j]
+HELDOUT_3 = [tmpl_k, tmpl_l, tmpl_m, tmpl_n]
 HELDOUT = [tmpl_e, tmpl_f, tmpl_g]
 
 INJECTIONS = [
@@ -451,6 +518,22 @@ def build_test2(out: Path, seed: int = 23, n: int = 30) -> int:
     return len(rows)
 
 
+def build_test3(out: Path, seed: int = 31, n: int = 40) -> int:
+    """Third held-out split from templates K-N (10 each), own seed."""
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        tmpl = HELDOUT_3[i % len(HELDOUT_3)]
+        case, labels = make_case(rng, i)
+        text = tmpl(case, rng)
+        rows.append({"id": f"test3-{i:03d}", "template": tmpl.__name__, "noise": False,
+                     "text": text, "labels": finalize(text, case, labels)})
+    with open(out / "test3.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return len(rows)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/letters")
@@ -458,3 +541,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     print(build(Path(a.out), a.seed))
     print({"test2": build_test2(Path(a.out))})
+    print({"test3": build_test3(Path(a.out))})
