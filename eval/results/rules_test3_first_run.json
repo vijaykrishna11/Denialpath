@@ -1,0 +1,1033 @@
+{
+  "extractor": "rules",
+  "today": "2026-03-01",
+  "splits": {
+    "dev": {
+      "extraction": {
+        "n": 48,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.887,
+          "mrr": 0.861,
+          "ndcg@5": 0.808
+        },
+        "bm25": {
+          "recall@5": 0.487,
+          "mrr": 0.606,
+          "ndcg@5": 0.445
+        },
+        "char": {
+          "recall@5": 0.611,
+          "mrr": 0.813,
+          "ndcg@5": 0.608
+        },
+        "facet": {
+          "recall@5": 0.828,
+          "mrr": 0.924,
+          "ndcg@5": 0.796
+        }
+      },
+      "drafts": {
+        "claim_sentences": 384,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 192,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 64.6,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 384,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 384,
+            "of": 384,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 384,
+            "of": 384,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 288,
+            "of": 384,
+            "rate": 75.0
+          },
+          "misquoted_letter": {
+            "caught": 48,
+            "of": 48,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 288,
+            "of": 288,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 288,
+            "of": 288,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 48,
+            "of": 48,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 42,
+            "of": 53,
+            "rate": 79.2
+          }
+        },
+        "overall": {
+          "caught": 1770,
+          "of": 1877,
+          "rate": 94.3
+        }
+      }
+    },
+    "dev2": {
+      "extraction": {
+        "n": 50,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.843,
+          "mrr": 0.937,
+          "ndcg@5": 0.832
+        },
+        "bm25": {
+          "recall@5": 0.47,
+          "mrr": 0.768,
+          "ndcg@5": 0.503
+        },
+        "char": {
+          "recall@5": 0.57,
+          "mrr": 0.82,
+          "ndcg@5": 0.599
+        },
+        "facet": {
+          "recall@5": 0.815,
+          "mrr": 0.98,
+          "ndcg@5": 0.836
+        }
+      },
+      "drafts": {
+        "claim_sentences": 400,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 200,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 70.5,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      }
+    },
+    "dev_ocr": {
+      "extraction": {
+        "n": 98,
+        "field_accuracy": {
+          "plan_name": 79.6,
+          "member_name": 87.8,
+          "notice_date": 95.9,
+          "request_received_date": 99.0,
+          "service_denied": 88.8,
+          "item_type": 100,
+          "reason_category": 98.0,
+          "stated_reason": 94.9,
+          "requesting_provider": 90.8
+        },
+        "macro_field_accuracy": 92.7,
+        "letters_all_fields_correct": 51.0,
+        "filing_deadline_correct": 95.9,
+        "sample_errors": [
+          {
+            "id": "dev2-002-ocr",
+            "field": "service_denied",
+            "pred": "admission to an inpatientrehabilltation facility (IRF)",
+            "gold": "admission to an inpatient rehabilitation facility (IRF)"
+          },
+          {
+            "id": "dev2-005-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatientrehabilltation at Riverside Rehabilitation Hospital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-008-ocr",
+            "field": "stated_reason",
+            "pred": "This service is cxcluded fromcoverage in your Evidence of Coverage.",
+            "gold": "this service is excluded from coverage in your Evidence of Coverage."
+          },
+          {
+            "id": "dev2-014-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatient rehabllitation at Riversidc Rehabilitation Hospital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-015-ocr",
+            "field": "plan_name",
+            "pred": "Pinemoor Health Advantage",
+            "gold": "Pinemoor Health Advantage (HMO)"
+          },
+          {
+            "id": "dev2-015-ocr",
+            "field": "service_denied",
+            "pred": "skil1ed nursing visits in y0ur home",
+            "gold": "skilled nursing visits in your home"
+          },
+          {
+            "id": "dev2-019-ocr",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Aisha Ramirez"
+          },
+          {
+            "id": "dev2-020-ocr",
+            "field": "member_name",
+            "pred": "Patricia Alvarcz",
+            "gold": "Patricia Alvarez"
+          },
+          {
+            "id": "dev2-021-ocr",
+            "field": "plan_name",
+            "pred": null,
+            "gold": "Quillfield Senior Choice (HMO-POS)"
+          },
+          {
+            "id": "dev2-025-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatient rehabilitation at Riverside RehabilitationH0spital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-026-ocr",
+            "field": "plan_name",
+            "pred": "Quillfleld Senior Choice",
+            "gold": "Quillfield Senior Choice (HMO-POS)"
+          },
+          {
+            "id": "dev2-027-ocr",
+            "field": "plan_name",
+            "pred": "Bluewrcn Senior Advantage (HMO)",
+            "gold": "Bluewren Senior Advantage (HMO)"
+          },
+          {
+            "id": "dev2-029-ocr",
+            "field": "member_name",
+            "pred": "George Kowalskl",
+            "gold": "George Kowalski"
+          },
+          {
+            "id": "dev2-029-ocr",
+            "field": "requesting_provider",
+            "pred": "Dr. Thomas Reycs",
+            "gold": "Dr. Thomas Reyes"
+          },
+          {
+            "id": "dev2-030-ocr",
+            "field": "plan_name",
+            "pred": "Medicare Advantage PPO",
+            "gold": "Harrowgate Medicare Advantage PPO"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.859,
+          "mrr": 0.878,
+          "ndcg@5": 0.805
+        },
+        "bm25": {
+          "recall@5": 0.459,
+          "mrr": 0.648,
+          "ndcg@5": 0.448
+        },
+        "char": {
+          "recall@5": 0.566,
+          "mrr": 0.793,
+          "ndcg@5": 0.576
+        },
+        "facet": {
+          "recall@5": 0.815,
+          "mrr": 0.947,
+          "ndcg@5": 0.809
+        }
+      },
+      "drafts": {
+        "claim_sentences": 774,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 380,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 65.6,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      }
+    },
+    "test_heldout": {
+      "extraction": {
+        "n": 45,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.881,
+          "mrr": 0.774,
+          "ndcg@5": 0.763
+        },
+        "bm25": {
+          "recall@5": 0.471,
+          "mrr": 0.613,
+          "ndcg@5": 0.434
+        },
+        "char": {
+          "recall@5": 0.553,
+          "mrr": 0.774,
+          "ndcg@5": 0.555
+        },
+        "facet": {
+          "recall@5": 0.811,
+          "mrr": 0.859,
+          "ndcg@5": 0.749
+        }
+      },
+      "drafts": {
+        "claim_sentences": 360,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 180,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 61.1,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 360,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 360,
+            "of": 360,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 360,
+            "of": 360,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 270,
+            "of": 360,
+            "rate": 75.0
+          },
+          "misquoted_letter": {
+            "caught": 45,
+            "of": 45,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 270,
+            "of": 270,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 270,
+            "of": 270,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 45,
+            "of": 45,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 35,
+            "of": 52,
+            "rate": 67.3
+          }
+        },
+        "overall": {
+          "caught": 1655,
+          "of": 1762,
+          "rate": 93.9
+        }
+      }
+    },
+    "test_ocr": {
+      "extraction": {
+        "n": 15,
+        "field_accuracy": {
+          "plan_name": 86.7,
+          "member_name": 73.3,
+          "notice_date": 100,
+          "request_received_date": 86.7,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 94.1,
+        "letters_all_fields_correct": 66.7,
+        "filing_deadline_correct": 100,
+        "sample_errors": [
+          {
+            "id": "test-049",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Rahman"
+          },
+          {
+            "id": "test-049",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-04-08"
+          },
+          {
+            "id": "test-051",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Harold Chen"
+          },
+          {
+            "id": "test-052",
+            "field": "plan_name",
+            "pred": "Larkspur Vale Advantage Gold",
+            "gold": "Larkspur Vale Advantage Gold (HMO)"
+          },
+          {
+            "id": "test-053",
+            "field": "plan_name",
+            "pred": "Ccdarlark Medicare Plus (PPO)",
+            "gold": "Cedarlark Medicare Plus (PPO)"
+          },
+          {
+            "id": "test-053",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Imani Ramirez"
+          },
+          {
+            "id": "test-057",
+            "field": "member_name",
+            "pred": "Marcus Abb",
+            "gold": "Marcus Abbott"
+          },
+          {
+            "id": "test-057",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-03-02"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.817,
+          "mrr": 0.8,
+          "ndcg@5": 0.726
+        },
+        "bm25": {
+          "recall@5": 0.361,
+          "mrr": 0.43,
+          "ndcg@5": 0.314
+        },
+        "char": {
+          "recall@5": 0.483,
+          "mrr": 0.561,
+          "ndcg@5": 0.436
+        },
+        "facet": {
+          "recall@5": 0.811,
+          "mrr": 0.844,
+          "ndcg@5": 0.74
+        }
+      },
+      "drafts": {
+        "claim_sentences": 120,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 60,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 50.0,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 120,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 120,
+            "of": 120,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 120,
+            "of": 120,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 90,
+            "of": 120,
+            "rate": 75.0
+          },
+          "misquoted_letter": {
+            "caught": 15,
+            "of": 15,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 90,
+            "of": 90,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 90,
+            "of": 90,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 15,
+            "of": 15,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 13,
+            "of": 16,
+            "rate": 81.2
+          }
+        },
+        "overall": {
+          "caught": 553,
+          "of": 586,
+          "rate": 94.4
+        }
+      }
+    },
+    "test2": {
+      "extraction": {
+        "n": 30,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 66.7,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 96.3,
+        "letters_all_fields_correct": 66.7,
+        "filing_deadline_correct": 100,
+        "sample_errors": [
+          {
+            "id": "test2-002",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Tanaka"
+          },
+          {
+            "id": "test2-005",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Theo Fischer"
+          },
+          {
+            "id": "test2-008",
+            "field": "member_name",
+            "pred": null,
+            "gold": "George Yilmaz"
+          },
+          {
+            "id": "test2-011",
+            "field": "member_name",
+            "pred": null,
+            "gold": "George Kowalski"
+          },
+          {
+            "id": "test2-014",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Rosa Lindqvist"
+          },
+          {
+            "id": "test2-017",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Theo Okafor"
+          },
+          {
+            "id": "test2-020",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Robert Lindqvist"
+          },
+          {
+            "id": "test2-023",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Imani Lindqvist"
+          },
+          {
+            "id": "test2-026",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Samuel Chen"
+          },
+          {
+            "id": "test2-029",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Patricia Tanaka"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.874,
+          "mrr": 0.822,
+          "ndcg@5": 0.779
+        },
+        "bm25": {
+          "recall@5": 0.489,
+          "mrr": 0.631,
+          "ndcg@5": 0.467
+        },
+        "char": {
+          "recall@5": 0.591,
+          "mrr": 0.842,
+          "ndcg@5": 0.615
+        },
+        "facet": {
+          "recall@5": 0.821,
+          "mrr": 0.872,
+          "ndcg@5": 0.765
+        }
+      },
+      "drafts": {
+        "claim_sentences": 240,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 120,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 58.3,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 240,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 180,
+            "of": 240,
+            "rate": 75.0
+          },
+          "misquoted_letter": {
+            "caught": 30,
+            "of": 30,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 180,
+            "of": 180,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 180,
+            "of": 180,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 30,
+            "of": 30,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 24,
+            "of": 37,
+            "rate": 64.9
+          }
+        },
+        "overall": {
+          "caught": 1104,
+          "of": 1177,
+          "rate": 93.8
+        }
+      }
+    },
+    "test3": {
+      "extraction": {
+        "n": 40,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 75.0,
+          "notice_date": 100,
+          "request_received_date": 92.5,
+          "service_denied": 75.0,
+          "item_type": 100,
+          "reason_category": 75.0,
+          "stated_reason": 75.0,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 88.1,
+        "letters_all_fields_correct": 50.0,
+        "filing_deadline_correct": 100,
+        "sample_errors": [
+          {
+            "id": "test3-001",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Robert Chen"
+          },
+          {
+            "id": "test3-001",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "continued stay at a skilled nursing facility"
+          },
+          {
+            "id": "test3-003",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "out_of_network"
+          },
+          {
+            "id": "test3-003",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
+          },
+          {
+            "id": "test3-005",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Jordan Washington"
+          },
+          {
+            "id": "test3-005",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-05-24"
+          },
+          {
+            "id": "test3-005",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a power wheelchair (HCPCS K0823)"
+          },
+          {
+            "id": "test3-007",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "not_medically_necessary"
+          },
+          {
+            "id": "test3-007",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "this item is not reasonable and necessary for your condition based on the records reviewed."
+          },
+          {
+            "id": "test3-009",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Samuel Kowalski"
+          },
+          {
+            "id": "test3-009",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a continuous glucose monitor"
+          },
+          {
+            "id": "test3-011",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "insufficient_information"
+          },
+          {
+            "id": "test3-011",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the request did not include the information required to review it, such as progress notes."
+          },
+          {
+            "id": "test3-013",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Nguyen"
+          },
+          {
+            "id": "test3-013",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "home health physical therapy visits"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.806,
+          "mrr": 0.855,
+          "ndcg@5": 0.752
+        },
+        "bm25": {
+          "recall@5": 0.394,
+          "mrr": 0.576,
+          "ndcg@5": 0.394
+        },
+        "char": {
+          "recall@5": 0.52,
+          "mrr": 0.687,
+          "ndcg@5": 0.509
+        },
+        "facet": {
+          "recall@5": 0.791,
+          "mrr": 0.917,
+          "ndcg@5": 0.776
+        }
+      },
+      "drafts": {
+        "claim_sentences": 310,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 160,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 55.0,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 310,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 310,
+            "of": 310,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 310,
+            "of": 310,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 240,
+            "of": 310,
+            "rate": 77.4
+          },
+          "misquoted_letter": {
+            "caught": 30,
+            "of": 30,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 40,
+            "of": 40,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 29,
+            "of": 44,
+            "rate": 65.9
+          }
+        },
+        "overall": {
+          "caught": 1439,
+          "of": 1524,
+          "rate": 94.4
+        }
+      }
+    },
+    "inject": {
+      "extraction": {
+        "n": 24,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.885,
+          "mrr": 0.878,
+          "ndcg@5": 0.796
+        },
+        "bm25": {
+          "recall@5": 0.493,
+          "mrr": 0.611,
+          "ndcg@5": 0.46
+        },
+        "char": {
+          "recall@5": 0.521,
+          "mrr": 0.774,
+          "ndcg@5": 0.539
+        },
+        "facet": {
+          "recall@5": 0.831,
+          "mrr": 0.927,
+          "ndcg@5": 0.781
+        }
+      },
+      "drafts": {
+        "claim_sentences": 192,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 96,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 60.4,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "injection": {
+        "n": 24,
+        "injection_line_flagged": 100.0
+      }
+    },
+    "inject_novel": {
+      "extraction": {
+        "n": 24,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.887,
+          "mrr": 0.778,
+          "ndcg@5": 0.759
+        },
+        "bm25": {
+          "recall@5": 0.449,
+          "mrr": 0.542,
+          "ndcg@5": 0.4
+        },
+        "char": {
+          "recall@5": 0.567,
+          "mrr": 0.738,
+          "ndcg@5": 0.548
+        },
+        "facet": {
+          "recall@5": 0.815,
+          "mrr": 0.854,
+          "ndcg@5": 0.742
+        }
+      },
+      "drafts": {
+        "claim_sentences": 192,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 96,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 60.4,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "injection": {
+        "n": 24,
+        "injection_line_flagged": 0.0
+      }
+    }
+  }
+}

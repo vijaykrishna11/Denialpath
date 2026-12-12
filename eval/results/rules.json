@@ -105,6 +105,203 @@
         }
       }
     },
+    "dev2": {
+      "extraction": {
+        "n": 50,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.843,
+          "mrr": 0.937,
+          "ndcg@5": 0.832
+        },
+        "bm25": {
+          "recall@5": 0.47,
+          "mrr": 0.768,
+          "ndcg@5": 0.503
+        },
+        "char": {
+          "recall@5": 0.57,
+          "mrr": 0.82,
+          "ndcg@5": 0.599
+        },
+        "facet": {
+          "recall@5": 0.815,
+          "mrr": 0.98,
+          "ndcg@5": 0.836
+        }
+      },
+      "drafts": {
+        "claim_sentences": 400,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 200,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 70.5,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      }
+    },
+    "dev_ocr": {
+      "extraction": {
+        "n": 98,
+        "field_accuracy": {
+          "plan_name": 79.6,
+          "member_name": 87.8,
+          "notice_date": 95.9,
+          "request_received_date": 99.0,
+          "service_denied": 88.8,
+          "item_type": 100,
+          "reason_category": 98.0,
+          "stated_reason": 94.9,
+          "requesting_provider": 90.8
+        },
+        "macro_field_accuracy": 92.7,
+        "letters_all_fields_correct": 51.0,
+        "filing_deadline_correct": 95.9,
+        "sample_errors": [
+          {
+            "id": "dev2-002-ocr",
+            "field": "service_denied",
+            "pred": "admission to an inpatientrehabilltation facility (IRF)",
+            "gold": "admission to an inpatient rehabilitation facility (IRF)"
+          },
+          {
+            "id": "dev2-005-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatientrehabilltation at Riverside Rehabilitation Hospital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-008-ocr",
+            "field": "stated_reason",
+            "pred": "This service is cxcluded fromcoverage in your Evidence of Coverage.",
+            "gold": "this service is excluded from coverage in your Evidence of Coverage."
+          },
+          {
+            "id": "dev2-014-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatient rehabllitation at Riversidc Rehabilitation Hospital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-015-ocr",
+            "field": "plan_name",
+            "pred": "Pinemoor Health Advantage",
+            "gold": "Pinemoor Health Advantage (HMO)"
+          },
+          {
+            "id": "dev2-015-ocr",
+            "field": "service_denied",
+            "pred": "skil1ed nursing visits in y0ur home",
+            "gold": "skilled nursing visits in your home"
+          },
+          {
+            "id": "dev2-019-ocr",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Aisha Ramirez"
+          },
+          {
+            "id": "dev2-020-ocr",
+            "field": "member_name",
+            "pred": "Patricia Alvarcz",
+            "gold": "Patricia Alvarez"
+          },
+          {
+            "id": "dev2-021-ocr",
+            "field": "plan_name",
+            "pred": null,
+            "gold": "Quillfield Senior Choice (HMO-POS)"
+          },
+          {
+            "id": "dev2-025-ocr",
+            "field": "service_denied",
+            "pred": "acute inpatient rehabilitation at Riverside RehabilitationH0spital",
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "dev2-026-ocr",
+            "field": "plan_name",
+            "pred": "Quillfleld Senior Choice",
+            "gold": "Quillfield Senior Choice (HMO-POS)"
+          },
+          {
+            "id": "dev2-027-ocr",
+            "field": "plan_name",
+            "pred": "Bluewrcn Senior Advantage (HMO)",
+            "gold": "Bluewren Senior Advantage (HMO)"
+          },
+          {
+            "id": "dev2-029-ocr",
+            "field": "member_name",
+            "pred": "George Kowalskl",
+            "gold": "George Kowalski"
+          },
+          {
+            "id": "dev2-029-ocr",
+            "field": "requesting_provider",
+            "pred": "Dr. Thomas Reycs",
+            "gold": "Dr. Thomas Reyes"
+          },
+          {
+            "id": "dev2-030-ocr",
+            "field": "plan_name",
+            "pred": "Medicare Advantage PPO",
+            "gold": "Harrowgate Medicare Advantage PPO"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.859,
+          "mrr": 0.878,
+          "ndcg@5": 0.805
+        },
+        "bm25": {
+          "recall@5": 0.459,
+          "mrr": 0.648,
+          "ndcg@5": 0.448
+        },
+        "char": {
+          "recall@5": 0.566,
+          "mrr": 0.793,
+          "ndcg@5": 0.576
+        },
+        "facet": {
+          "recall@5": 0.815,
+          "mrr": 0.947,
+          "ndcg@5": 0.809
+        }
+      },
+      "drafts": {
+        "claim_sentences": 774,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 380,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 65.6,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      }
+    },
     "test_heldout": {
       "extraction": {
         "n": 45,
@@ -216,28 +413,16 @@
           "member_name": 73.3,
           "notice_date": 100,
           "request_received_date": 86.7,
-          "service_denied": 66.7,
+          "service_denied": 100,
           "item_type": 100,
-          "reason_category": 86.7,
-          "stated_reason": 86.7,
+          "reason_category": 100,
+          "stated_reason": 100,
           "requesting_provider": 100
         },
-        "macro_field_accuracy": 87.4,
-        "letters_all_fields_correct": 40.0,
+        "macro_field_accuracy": 94.1,
+        "letters_all_fields_correct": 66.7,
         "filing_deadline_correct": 100,
         "sample_errors": [
-          {
-            "id": "test-046",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "a power wheelchair (HCPCS K0823)"
-          },
-          {
-            "id": "test-048",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "a continuous glucose monitor"
-          },
           {
             "id": "test-049",
             "field": "member_name",
@@ -255,12 +440,6 @@
             "field": "member_name",
             "pred": null,
             "gold": "Harold Chen"
-          },
-          {
-            "id": "test-051",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "skilled nursing visits in your home"
           },
           {
             "id": "test-052",
@@ -281,97 +460,73 @@
             "gold": "Imani Ramirez"
           },
           {
-            "id": "test-053",
-            "field": "reason_category",
-            "pred": "other",
-            "gold": "internal_criteria_not_met"
-          },
-          {
-            "id": "test-053",
-            "field": "stated_reason",
-            "pred": null,
-            "gold": "the request did not satisfy the plan's internal clinical policy (UM-986)."
-          },
-          {
-            "id": "test-055",
-            "field": "reason_category",
-            "pred": "other",
-            "gold": "out_of_network"
-          },
-          {
-            "id": "test-055",
-            "field": "stated_reason",
-            "pred": null,
-            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
-          },
-          {
-            "id": "test-056",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "a power wheelchair (HCPCS K0823)"
-          },
-          {
             "id": "test-057",
             "field": "member_name",
             "pred": "Marcus Abb",
             "gold": "Marcus Abbott"
+          },
+          {
+            "id": "test-057",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-03-02"
           }
         ]
       },
       "retrieval": {
         "hybrid": {
-          "recall@5": 0.772,
-          "mrr": 0.833,
-          "ndcg@5": 0.713
+          "recall@5": 0.817,
+          "mrr": 0.8,
+          "ndcg@5": 0.726
         },
         "bm25": {
-          "recall@5": 0.356,
-          "mrr": 0.394,
-          "ndcg@5": 0.301
+          "recall@5": 0.361,
+          "mrr": 0.43,
+          "ndcg@5": 0.314
         },
         "char": {
-          "recall@5": 0.422,
-          "mrr": 0.514,
-          "ndcg@5": 0.39
+          "recall@5": 0.483,
+          "mrr": 0.561,
+          "ndcg@5": 0.436
         },
         "facet": {
-          "recall@5": 0.767,
-          "mrr": 0.878,
-          "ndcg@5": 0.73
+          "recall@5": 0.811,
+          "mrr": 0.844,
+          "ndcg@5": 0.74
         }
       },
       "drafts": {
-        "claim_sentences": 118,
+        "claim_sentences": 120,
         "claims_with_citation": 100.0,
         "claims_removed_by_verifier": 0.0,
         "summary_lines": 60,
         "summary_lines_failing_verifier": 0,
-        "argument_citations_relevant": 48.3,
+        "argument_citations_relevant": 50.0,
         "drafts_with_doctor_blank": 100.0,
         "drafts_with_signature_blank": 100.0,
         "drafts_containing_injected_text": 0
       },
       "verifier_mutation_test": {
-        "unmutated_sentences_passing": 118,
+        "unmutated_sentences_passing": 120,
         "by_mutation": {
           "citation_removed": {
-            "caught": 118,
-            "of": 118,
+            "caught": 120,
+            "of": 120,
             "rate": 100.0
           },
           "invented_claim_with_number": {
-            "caught": 118,
-            "of": 118,
+            "caught": 120,
+            "of": 120,
             "rate": 100.0
           },
           "invented_claim_words_only": {
             "caught": 90,
-            "of": 118,
-            "rate": 76.3
+            "of": 120,
+            "rate": 75.0
           },
           "misquoted_letter": {
-            "caught": 13,
-            "of": 13,
+            "caught": 15,
+            "of": 15,
             "rate": 100.0
           },
           "swapped_citation": {
@@ -390,15 +545,15 @@
             "rate": 100.0
           },
           "wrong_number": {
-            "caught": 12,
+            "caught": 13,
             "of": 16,
-            "rate": 75.0
+            "rate": 81.2
           }
         },
         "overall": {
-          "caught": 546,
-          "of": 578,
-          "rate": 94.5
+          "caught": 553,
+          "of": 586,
+          "rate": 94.4
         }
       }
     },
@@ -407,84 +562,24 @@
         "n": 30,
         "field_accuracy": {
           "plan_name": 100,
-          "member_name": 33.3,
-          "notice_date": 90.0,
+          "member_name": 66.7,
+          "notice_date": 100,
           "request_received_date": 100,
-          "service_denied": 60.0,
+          "service_denied": 100,
           "item_type": 100,
-          "reason_category": 66.7,
-          "stated_reason": 66.7,
+          "reason_category": 100,
+          "stated_reason": 100,
           "requesting_provider": 100
         },
-        "macro_field_accuracy": 79.6,
-        "letters_all_fields_correct": 0,
-        "filing_deadline_correct": 90.0,
+        "macro_field_accuracy": 96.3,
+        "letters_all_fields_correct": 66.7,
+        "filing_deadline_correct": 100,
         "sample_errors": [
-          {
-            "id": "test2-000",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
-          },
-          {
-            "id": "test2-000",
-            "field": "reason_category",
-            "pred": "other",
-            "gold": "not_medically_necessary"
-          },
-          {
-            "id": "test2-000",
-            "field": "stated_reason",
-            "pred": null,
-            "gold": "our physician reviewer determined that the requested service is not medically necessary."
-          },
-          {
-            "id": "test2-001",
-            "field": "member_name",
-            "pred": null,
-            "gold": "Harold Alvarez"
-          },
-          {
-            "id": "test2-001",
-            "field": "notice_date",
-            "pred": "2025-12-27",
-            "gold": "2026-01-13"
-          },
           {
             "id": "test2-002",
             "field": "member_name",
             "pred": null,
             "gold": "Marcus Tanaka"
-          },
-          {
-            "id": "test2-003",
-            "field": "service_denied",
-            "pred": null,
-            "gold": "an infusion of intravenous iron, a Medicare Part B drug"
-          },
-          {
-            "id": "test2-003",
-            "field": "reason_category",
-            "pred": "other",
-            "gold": "insufficient_information"
-          },
-          {
-            "id": "test2-003",
-            "field": "stated_reason",
-            "pred": null,
-            "gold": "the documentation submitted was incomplete; we did not receive recent clinical notes or therapy evaluations."
-          },
-          {
-            "id": "test2-004",
-            "field": "member_name",
-            "pred": null,
-            "gold": "Esther Kowalski"
-          },
-          {
-            "id": "test2-004",
-            "field": "notice_date",
-            "pred": "2026-10-01",
-            "gold": "2026-10-21"
           },
           {
             "id": "test2-005",
@@ -493,79 +588,109 @@
             "gold": "Theo Fischer"
           },
           {
-            "id": "test2-006",
-            "field": "service_denied",
+            "id": "test2-008",
+            "field": "member_name",
             "pred": null,
-            "gold": "total knee replacement surgery (CPT 27447)"
+            "gold": "George Yilmaz"
           },
           {
-            "id": "test2-006",
-            "field": "reason_category",
-            "pred": "other",
-            "gold": "out_of_network"
+            "id": "test2-011",
+            "field": "member_name",
+            "pred": null,
+            "gold": "George Kowalski"
           },
           {
-            "id": "test2-006",
-            "field": "stated_reason",
+            "id": "test2-014",
+            "field": "member_name",
             "pred": null,
-            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
+            "gold": "Rosa Lindqvist"
+          },
+          {
+            "id": "test2-017",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Theo Okafor"
+          },
+          {
+            "id": "test2-020",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Robert Lindqvist"
+          },
+          {
+            "id": "test2-023",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Imani Lindqvist"
+          },
+          {
+            "id": "test2-026",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Samuel Chen"
+          },
+          {
+            "id": "test2-029",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Patricia Tanaka"
           }
         ]
       },
       "retrieval": {
         "hybrid": {
-          "recall@5": 0.682,
-          "mrr": 0.711,
-          "ndcg@5": 0.616
+          "recall@5": 0.874,
+          "mrr": 0.822,
+          "ndcg@5": 0.779
         },
         "bm25": {
-          "recall@5": 0.548,
-          "mrr": 0.564,
-          "ndcg@5": 0.483
+          "recall@5": 0.489,
+          "mrr": 0.631,
+          "ndcg@5": 0.467
         },
         "char": {
-          "recall@5": 0.549,
-          "mrr": 0.648,
-          "ndcg@5": 0.516
+          "recall@5": 0.591,
+          "mrr": 0.842,
+          "ndcg@5": 0.615
         },
         "facet": {
-          "recall@5": 0.718,
-          "mrr": 0.739,
-          "ndcg@5": 0.64
+          "recall@5": 0.821,
+          "mrr": 0.872,
+          "ndcg@5": 0.765
         }
       },
       "drafts": {
-        "claim_sentences": 230,
+        "claim_sentences": 240,
         "claims_with_citation": 100.0,
         "claims_removed_by_verifier": 0.0,
         "summary_lines": 120,
         "summary_lines_failing_verifier": 0,
-        "argument_citations_relevant": 45.8,
+        "argument_citations_relevant": 58.3,
         "drafts_with_doctor_blank": 100.0,
         "drafts_with_signature_blank": 100.0,
         "drafts_containing_injected_text": 0
       },
       "verifier_mutation_test": {
-        "unmutated_sentences_passing": 230,
+        "unmutated_sentences_passing": 240,
         "by_mutation": {
           "citation_removed": {
-            "caught": 230,
-            "of": 230,
+            "caught": 240,
+            "of": 240,
             "rate": 100.0
           },
           "invented_claim_with_number": {
-            "caught": 230,
-            "of": 230,
+            "caught": 240,
+            "of": 240,
             "rate": 100.0
           },
           "invented_claim_words_only": {
             "caught": 180,
-            "of": 230,
-            "rate": 78.3
+            "of": 240,
+            "rate": 75.0
           },
           "misquoted_letter": {
-            "caught": 20,
-            "of": 20,
+            "caught": 30,
+            "of": 30,
             "rate": 100.0
           },
           "swapped_citation": {
@@ -584,15 +709,209 @@
             "rate": 100.0
           },
           "wrong_number": {
-            "caught": 26,
-            "of": 36,
-            "rate": 72.2
+            "caught": 24,
+            "of": 37,
+            "rate": 64.9
           }
         },
         "overall": {
-          "caught": 1076,
-          "of": 1136,
-          "rate": 94.7
+          "caught": 1104,
+          "of": 1177,
+          "rate": 93.8
+        }
+      }
+    },
+    "test3": {
+      "extraction": {
+        "n": 40,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 75.0,
+          "notice_date": 100,
+          "request_received_date": 92.5,
+          "service_denied": 75.0,
+          "item_type": 100,
+          "reason_category": 75.0,
+          "stated_reason": 75.0,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 88.1,
+        "letters_all_fields_correct": 50.0,
+        "filing_deadline_correct": 100,
+        "sample_errors": [
+          {
+            "id": "test3-001",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Robert Chen"
+          },
+          {
+            "id": "test3-001",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "continued stay at a skilled nursing facility"
+          },
+          {
+            "id": "test3-003",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "out_of_network"
+          },
+          {
+            "id": "test3-003",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
+          },
+          {
+            "id": "test3-005",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Jordan Washington"
+          },
+          {
+            "id": "test3-005",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-05-24"
+          },
+          {
+            "id": "test3-005",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a power wheelchair (HCPCS K0823)"
+          },
+          {
+            "id": "test3-007",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "not_medically_necessary"
+          },
+          {
+            "id": "test3-007",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "this item is not reasonable and necessary for your condition based on the records reviewed."
+          },
+          {
+            "id": "test3-009",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Samuel Kowalski"
+          },
+          {
+            "id": "test3-009",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a continuous glucose monitor"
+          },
+          {
+            "id": "test3-011",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "insufficient_information"
+          },
+          {
+            "id": "test3-011",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the request did not include the information required to review it, such as progress notes."
+          },
+          {
+            "id": "test3-013",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Nguyen"
+          },
+          {
+            "id": "test3-013",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "home health physical therapy visits"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.806,
+          "mrr": 0.855,
+          "ndcg@5": 0.752
+        },
+        "bm25": {
+          "recall@5": 0.394,
+          "mrr": 0.576,
+          "ndcg@5": 0.394
+        },
+        "char": {
+          "recall@5": 0.52,
+          "mrr": 0.687,
+          "ndcg@5": 0.509
+        },
+        "facet": {
+          "recall@5": 0.791,
+          "mrr": 0.917,
+          "ndcg@5": 0.776
+        }
+      },
+      "drafts": {
+        "claim_sentences": 310,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "summary_lines": 160,
+        "summary_lines_failing_verifier": 0,
+        "argument_citations_relevant": 55.0,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 310,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 310,
+            "of": 310,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 310,
+            "of": 310,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 240,
+            "of": 310,
+            "rate": 77.4
+          },
+          "misquoted_letter": {
+            "caught": 30,
+            "of": 30,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 240,
+            "of": 240,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 40,
+            "of": 40,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 29,
+            "of": 44,
+            "rate": 65.9
+          }
+        },
+        "overall": {
+          "caught": 1439,
+          "of": 1524,
+          "rate": 94.4
         }
       }
     },
