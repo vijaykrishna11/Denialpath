@@ -1,0 +1,98 @@
+# Versioned rules for Medicare Advantage (Part C) pre-service denials.
+#
+# Every number the app shows about deadlines comes from this file, never from a model.
+# Each rule names the regulation it encodes, where it was read and when it was last checked.
+# The text was read on law.cornell.edu (which mirrors the eCFR) and cms.gov in December 2026.
+# Bump `version` whenever any value changes, and add a new entry to `history`.
+
+ruleset: ma_part_c_preservice
+version: "2026.12.1"
+last_checked: "2026-12-12"
+history:
+  - version: "2026.12.1"
+    date: "2026-12-12"
+    change: "First version."
+
+rules:
+  reconsideration_filing:
+    id: MA-RECON-FILING
+    citation: "42 CFR 422.582(b)"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.582"
+    last_checked: "2026-12-12"
+    filing_days_after_receipt: 60
+    receipt_presumed_days_after_notice: 5
+    note: >-
+      The regulation counts 60 calendar days from receipt of the notice and presumes receipt 5 calendar
+      days after the date on the notice. CMS's Part C reconsideration page (last modified 2025-01-07)
+      states the same deadline as 65 calendar days from the date of the notice.
+    cross_check:
+      source_url: "https://www.cms.gov/medicare/appeals-grievances/managed-care/reconsideration-advantage-health-plan-part-c"
+      days_from_notice_date: 65
+
+  good_cause_late_filing:
+    id: MA-RECON-GOOD-CAUSE
+    citation: "42 CFR 422.582(c)"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.582"
+    last_checked: "2026-12-12"
+    note: >-
+      A late request can still be filed in writing with the reason it is late; the plan may extend the
+      filing time for good cause.
+
+  expedited_reconsideration:
+    id: MA-RECON-EXPEDITED
+    citation: "42 CFR 422.584"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.584"
+    last_checked: "2026-12-12"
+    available_for: [service, part_b_drug]  # not for payment for care already received
+    criteria: >-
+      The plan must expedite if applying the standard timeframe could seriously jeopardize the enrollee's
+      life, health or ability to regain maximum function. If a physician makes or supports the request
+      and says so, the plan must expedite.
+
+  reconsideration_timeframes:
+    id: MA-RECON-TIMEFRAMES
+    citation: "42 CFR 422.590(a), (b), (c), (e), (f)"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.590"
+    last_checked: "2026-12-12"
+    by_item_type:
+      service:
+        standard_days: 30
+        expedited_hours: 72
+        extension_days: 14
+      part_b_drug:
+        standard_days: 7
+        expedited_hours: 72
+        extension_days: 0
+      payment:
+        standard_days: 60
+        expedited_hours: null
+        extension_days: null  # 422.590(f) covers requests for a service or item only
+
+  independent_review:
+    id: MA-IRE-AUTO-FORWARD
+    citation: "42 CFR 422.592(a); 422.590(a)(2)"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.592"
+    last_checked: "2026-12-12"
+    note: >-
+      If the plan upholds its denial in whole or in part, it must send the case to the independent review
+      entity under contract with CMS. The enrollee does not have to file anything for this step.
+
+  # Initial (organization) determination timeframes changed on 2026-01-01, so this rule is versioned by
+  # the date the plan received the request. Used only to tell the person whether the original decision
+  # came late, which is itself appealable (42 CFR 422.568(f)).
+  initial_determination_timeframes:
+    id: MA-OD-TIMEFRAMES
+    citation: "42 CFR 422.568(b)"
+    source_url: "https://www.law.cornell.edu/cfr/text/42/422.568"
+    last_checked: "2026-12-12"
+    periods:
+      - effective_from: "2026-01-01"
+        effective_to: null
+        service_prior_auth_days: 7
+        service_other_days: 14
+        part_b_drug_hours: 72
+      - effective_from: null
+        effective_to: "2025-12-31"
+        service_prior_auth_days: 14
+        service_other_days: 14
+        part_b_drug_hours: 72

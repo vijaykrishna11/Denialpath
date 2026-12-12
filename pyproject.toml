@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "denialpath"
+version = "0.1.0"
+description = "Medicare Advantage prior-authorization denial appeal copilot: extract, compute deadlines with versioned rules, retrieve policy, draft a cited reconsideration request."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "pydantic>=2.6",
+  "pyyaml>=6.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.70"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+denialpath = "denialpath.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+denialpath = ["rules/*.yaml", "web/templates/*.html", "data/*.jsonl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
