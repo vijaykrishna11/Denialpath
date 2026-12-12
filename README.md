@@ -51,7 +51,9 @@ DENIALPATH_EXTRACTOR=llm denialpath notice.txt
 ```
 letter text
   └─ safety.neutralize      lines that try to instruct software are blanked (offsets kept) and flagged
-  └─ extract                rules extractor (default) or Claude with verbatim-quote checking
+  └─ extract                rules extractor (default) or Claude with verbatim-quote checking;
+                            the rules extractor reads "label: value" lines of any layout first,
+                            then sentence patterns, with scan-tolerant retries
   └─ rules.engine           YAML ruleset, version 2026.12.1, every output cites its rule
   └─ retrieval.search       structured facets + char n-grams (+ BM25), fused with RRF
   └─ draft.drafter          fixed sentence templates, [[BLANK: ...]] for unknowns
@@ -91,13 +93,17 @@ pieces behave on letters like these, not how they'd do on real notices.
 | Split | Letters | Used for |
 |---|---|---|
 | dev | 48 | Building and tuning (templates A–D) |
+| dev2 | 50 | Tuning the extractor for new layouts (templates O–S; O follows the layout of CMS's model denial notice, CMS-10003-NDMC, in our own wording) |
+| dev_ocr | 98 | The dev and dev2 letters with simulated scanning damage, for work on scanned text |
 | test_heldout | 45 | Held out (templates E–G); first run recorded before any fix |
 | test_ocr | 15 | Templates A–D with simulated scanning damage |
-| test2 | 30 | Templates H–J, written after the first test run to measure fixes fairly |
+| test2 | 30 | Templates H–J, written after the first test run. Its errors were read, so it is no longer held out |
+| test3 | 40 | Templates K–N, committed before the extractor was generalized and run once afterwards |
 | inject | 24 | Four instruction-like phrasings the filter was written against |
 | inject_novel | 24 | Six new phrasings the filter was not written against |
 
-Raw results: `eval/results/rules_first_test_run.json` (first run), `eval/results/rules.json` (latest).
+Raw results: `eval/results/rules_first_test_run.json` (first held-out run), `eval/results/rules_test3_first_run.json`
+(first test3 run), `eval/results/rules.json` (latest).
 
 ### Extraction and deadlines (rules extractor)
 
@@ -108,10 +114,13 @@ the one from the true notice date.
 | Split | Macro field accuracy | Letters with every field right | Deadline right |
 |---|---|---|---|
 | dev (tuned on) | 100% | 100% | 100% |
+| dev2 (tuned on) | 100% (67.6% before the layout work) | 100% (0% before) | 100% |
+| dev_ocr (tuned on) | 92.7% (89.6% before) | 51.0% (37.8% before) | 95.9% |
 | test_heldout, **first run** | 96.3% | 66.7% | 100% |
-| test_heldout after the fix (no longer held out) | 100% | 100% | 100% |
-| test_ocr | 87.4% | 40.0% | 100% |
-| **test2 (fresh templates)** | **79.6%** | **0%** | **90.0%** |
+| test_heldout now (seen) | 100% | 100% | 100% |
+| test_ocr | 94.1% (87.4% before) | 66.7% (40.0% before) | 100% |
+| test2 (seen) | 96.3% (79.6% before) | 66.7% (0% before) | 100% (90.0% before) |
+| **test3, first and only run** | **88.1%** (55.0% for the old extractor) | **50.0%** (0%) | **100%** (100%) |
 
 What this shows:
 
@@ -119,13 +128,21 @@ What this shows:
   it, because…") the service name ran into the reason, and the draft read "denying X and have decided not
   to cover it". That was fixed with a regression test. Because the fix was made after seeing that split, its
   100% afterwards isn't a held-out result.
-- **On fresh templates the rules extractor doesn't generalize.** On test2 it missed member names under
-  "Enrollee:" and "Member |" labels and on a line by themselves (33% right), missed reasons introduced by "Our reason:", and on one
-  template took the request-received date as the notice date in 3 of 30 letters. Those three deadlines came
-  out early, not late, but that's luck of the layout. The demo highlights where the notice date came from
-  and lets the person correct it, which matters more than these numbers suggest.
-- This is the main argument for the Claude extractor, which hasn't been measured here (no API credentials
-  in the build environment). It's the next thing to measure, on test2 first.
+- The first extractor did not generalize to new layouts (79.6% on test2, 55.0% on test3). It was rewritten
+  to read any "label: value" line, whatever the separator (colon, pipe, spaced columns, value on the next
+  line), and to decide what a label means from its words ("Beneficiary's name", "Enrollee", "Procedure /
+  item"), with sentence patterns as the fallback. It no longer takes a "received" date as the notice date.
+  That work used dev2 and dev_ocr only.
+- **test3 is the fairest number here: 88.1%.** Every letter's filing deadline was right, but half the
+  letters still had at least one wrong field; member names, services and reasons were each right in 75% of
+  letters. test3 was written by the same person as the extractor, so real notices will likely do worse.
+- Scanned text stays the weakest case. Most remaining misses on dev_ocr are names and plan names that the
+  noise itself corrupted, which no extractor can repair without seeing the original.
+- The demo highlights where the notice date came from and lets the person correct it, which matters more
+  than these numbers suggest.
+- The Claude extractor hasn't been measured (no API credentials in the build environment). With a key,
+  `python -m eval.run_eval --extractor llm --splits test3,test2,test_ocr` measures it on the same letters;
+  test3 can't serve as a held-out set for tuning it.
 
 ### Retrieval
 
@@ -136,19 +153,21 @@ part of this task. Fusion weights were tuned on dev only.
 | Split | Hybrid R@5 / MRR / nDCG@5 | BM25 only | Char n-grams only | Facets only |
 |---|---|---|---|---|
 | dev | 0.887 / 0.861 / 0.808 | 0.487 / 0.606 / 0.445 | 0.611 / 0.813 / 0.608 | 0.828 / 0.924 / 0.796 |
-| test_heldout (first run) | 0.876 / 0.774 / 0.758 | 0.457 / 0.584 / 0.417 | 0.549 / 0.770 / 0.543 | 0.811 / 0.859 / 0.749 |
-| test_ocr | 0.772 / 0.833 / 0.713 | 0.356 / 0.394 / 0.301 | 0.422 / 0.514 / 0.390 | 0.767 / 0.878 / 0.730 |
-| test2 | 0.682 / 0.711 / 0.616 | 0.548 / 0.564 / 0.483 | 0.549 / 0.648 / 0.516 | 0.718 / 0.739 / 0.640 |
+| test_heldout | 0.881 / 0.774 / 0.763 | 0.471 / 0.613 / 0.434 | 0.553 / 0.774 / 0.555 | 0.811 / 0.859 / 0.749 |
+| test_ocr | 0.817 / 0.800 / 0.726 | 0.361 / 0.430 / 0.314 | 0.483 / 0.561 / 0.436 | 0.811 / 0.844 / 0.740 |
+| test2 | 0.874 / 0.822 / 0.779 | 0.489 / 0.631 / 0.467 | 0.591 / 0.842 / 0.615 | 0.821 / 0.872 / 0.765 |
+| test3 | 0.806 / 0.855 / 0.752 | 0.394 / 0.576 / 0.394 | 0.520 / 0.687 / 0.509 | 0.791 / 0.917 / 0.776 |
 
 The structured signal (reason category and care setting from the extractor) does most of the work. Tuning
-on dev gave BM25 a weight of zero. Text similarity adds a little on letters like the dev set and slightly
-hurts on test2, where extraction errors feed bad queries. With a 29-passage corpus this is a small
+on dev gave BM25 a weight of zero. Text similarity adds a few points of recall on every split, but facets alone
+rank the first relevant passage higher (better MRR). Retrieval tracks extraction: on test2 hybrid recall rose
+from 0.682 to 0.874 once the extractor read the reasons correctly, with no change to retrieval itself. With a 29-passage corpus this is a small
 retrieval problem; it gets more interesting once coverage determinations are added.
 
 ### Drafts and the verifier
 
 On every split, 100% of claim sentences carry a citation, the verifier removed none of them, and every draft
-leaves the doctor's statement and the signature blank. All 744 member-summary lines pass the verifier.
+leaves the doctor's statement and the signature blank. All 1,484 member-summary lines across the splits pass the verifier.
 
 To test the verifier, the harness takes each verified sentence and plants one error at a time:
 
@@ -185,7 +204,9 @@ more for the Claude extractor, so the filter needs a better detector before that
 
 ## Limitations
 
-- Synthetic letters only, written by one author. No real notices have been tested.
+- Synthetic letters only, written by one author. No real notices have been tested. On the one split
+  committed before the latest extractor changes (test3), half the letters still had a wrong field.
+- Scanned letters lose accuracy (92.7% on dev_ocr); the demo expects pasted text, not images.
 - The corpus is paraphrased, not quoted, and covers federal rules only; no NCDs or LCDs yet.
 - The Claude extractor is implemented and unit-tested with a fake client, but its accuracy isn't measured.
 - The verifier's overlap check is lexical, and a changed number can pass if the same number appears
@@ -199,7 +220,8 @@ more for the Claude extractor, so the filter needs a better detector before that
 
 ```
 src/denialpath/
-  extract/      rules extractor, Claude extractor, dates, reason classifier, injection filter
+  extract/      rules extractor, label-value reader, Claude extractor, dates, reason classifier,
+                scan tolerance, injection filter
   rules/        engine.py and the versioned YAML ruleset
   retrieval/    hybrid search
   draft/        drafter and verifier
