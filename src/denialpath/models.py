@@ -128,4 +128,5 @@ class PipelineResult(BaseModel):
     deadline: Optional[DeadlineResult]
     passages: list[RetrievedPassage]
     draft: Optional[Draft]
+    summary: list[DraftSentence] = Field(default_factory=list)
     safety_flags: list[str] = Field(default_factory=list)
