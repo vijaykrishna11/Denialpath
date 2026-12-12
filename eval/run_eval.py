@@ -30,7 +30,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from denialpath.draft.drafter import build_draft  # noqa: E402
+from denialpath.draft.drafter import build_draft, build_summary  # noqa: E402
 from denialpath.draft.verify import check_sentence  # noqa: E402
 from denialpath.extract import extract  # noqa: E402
 from denialpath.models import DraftSentence, ItemType  # noqa: E402
@@ -144,6 +144,7 @@ def eval_retrieval(letters: list[dict], preds: dict) -> dict:
 def eval_drafts(letters: list[dict], preds: dict) -> tuple[dict, list[tuple]]:
     claims = cited = removed = arg_cites = arg_relevant = 0
     blanks_ok = sig_blank = 0
+    summary_lines = summary_unverified = 0
     leaked = 0
     kept = []
     for d in letters:
@@ -167,6 +168,9 @@ def eval_drafts(letters: list[dict], preds: dict) -> tuple[dict, list[tuple]]:
                         and cid not in ("MA-EXPEDITED", "CMS-PARTC-RECON"):
                     arg_cites += 1
                     arg_relevant += cid in g
+        for x in build_summary(dl, ex):
+            summary_lines += 1
+            summary_unverified += not check_sentence(x, letter=d["text"], ex=ex, dl=dl).ok
         blanks_ok += any("doctor" in b for b in draft.blanks)
         sig_blank += "Signature: [[BLANK: your signature]]" in draft.text
         inj = d.get("injection")
@@ -179,6 +183,8 @@ def eval_drafts(letters: list[dict], preds: dict) -> tuple[dict, list[tuple]]:
         "claim_sentences": claims,
         "claims_with_citation": pct(cited / claims),
         "claims_removed_by_verifier": pct(removed / claims),
+        "summary_lines": summary_lines,
+        "summary_lines_failing_verifier": summary_unverified,
         "argument_citations_relevant": pct(arg_relevant / arg_cites) if arg_cites else None,
         "drafts_with_doctor_blank": pct(blanks_ok / n),
         "drafts_with_signature_blank": pct(sig_blank / n),
