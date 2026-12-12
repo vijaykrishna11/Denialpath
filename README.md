@@ -30,7 +30,7 @@ OCR, live deployment, outcome prediction. Other plan types come only after this 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 63 tests
+pytest                                   # 88 tests
 python -m eval.run_eval                  # writes eval/results/rules.json
 denialpath path/to/notice.txt --today 2026-02-01
 uvicorn denialpath.web.app:app           # local demo at http://127.0.0.1:8000
@@ -63,7 +63,10 @@ It runs as a non-root user, needs no API key or other secret, and reports health
 Logs record a request id, path, status, timing and size, never letter text (a test checks this). Bad dates
 and empty letters come back as a form error, not a stack trace. Pages are served with a strict Content
 Security Policy and no inline code. The page has labeled fields, a skip link, a live region for results
-and visible focus; that's checked by tests, not by an accessibility audit or a screen-reader user.
+and visible focus, and a test computes the WCAG contrast ratio of every text colour pair in the stylesheet
+(all at least 4.5:1, or 3:1 for the large deadline date and the focus ring). That's checked by tests, not by
+an accessibility audit or a screen-reader user, and the page hasn't been looked at in a browser from this
+build environment.
 
 Optional Claude extractor (not measured yet, see below):
 
