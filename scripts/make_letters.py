@@ -632,6 +632,21 @@ def build_test3(out: Path, seed: int = 31, n: int = 40) -> int:
     return len(rows)
 
 
+def build_dev_ocr(out: Path, seed: int = 51) -> int:
+    """Scan-noised copies of the dev and dev2 letters, for working on scanned text without test letters."""
+    rng = random.Random(seed)
+    rows = []
+    for split in ("dev2", "dev"):
+        with open(out / f"{split}.jsonl", encoding="utf-8") as f:
+            for line in f:
+                r = json.loads(line)
+                rows.append({**r, "id": r["id"] + "-ocr", "noise": True, "text": ocr_noise(r["text"], rng)})
+    with open(out / "dev_ocr.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return len(rows)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/letters")
@@ -641,3 +656,4 @@ if __name__ == "__main__":
     print({"test2": build_test2(Path(a.out))})
     print({"test3": build_test3(Path(a.out))})
     print({"dev2": build_dev2(Path(a.out))})
+    print({"dev_ocr": build_dev_ocr(Path(a.out))})
