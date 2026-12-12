@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+from denialpath.extract.ocr import tolerant
 from denialpath.models import ReasonCategory
 
 RULES: list[tuple[ReasonCategory, list[str]]] = [
@@ -34,6 +35,8 @@ RULES: list[tuple[ReasonCategory, list[str]]] = [
 ]
 _COMPILED = [(cat, [re.compile(p, re.IGNORECASE) for p in pats]) for cat, pats in RULES]
 
+_COMPILED_OCR = [(cat, [re.compile(tolerant(p), re.IGNORECASE) for p in pats]) for cat, pats in RULES]
+
 
 def classify_reason(reason: str) -> tuple[ReasonCategory, float]:
     if not reason:
@@ -41,4 +44,8 @@ def classify_reason(reason: str) -> tuple[ReasonCategory, float]:
     for cat, pats in _COMPILED:
         if any(p.search(reason) for p in pats):
             return cat, 0.85
+    # Second pass for scanned text; lower confidence because the match is looser.
+    for cat, pats in _COMPILED_OCR:
+        if any(p.search(reason) for p in pats):
+            return cat, 0.6
     return ReasonCategory.other, 0.3
