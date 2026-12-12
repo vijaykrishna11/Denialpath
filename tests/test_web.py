@@ -174,3 +174,10 @@ def test_results_open_with_a_summary_strip_and_step_links():
     assert '<a href="#h-deadline">' in r.text
     # the copy button only appears once the script finds a clipboard
     assert 'id="copy-draft" hidden' in r.text
+
+
+def test_sample_picker_uses_plain_labels_not_internal_ids():
+    r = client.get("/")
+    assert "Sample 1: Medical records were missing" in r.text
+    assert ">insufficient information (dev-000)<" not in r.text
+    assert "(dev-0" not in r.text

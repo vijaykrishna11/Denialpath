@@ -149,6 +149,18 @@ def _too_large(request: Request):
     return _plain(request, f"That letter is too long. The limit is {MAX_CHARS:,} characters.", 413)
 
 
+# What a visitor sees in the sample picker, one per reason category. Sample ids stay internal.
+REASON_LABELS = {
+    "insufficient_information": "Medical records were missing",
+    "not_medically_necessary": "Not medically necessary",
+    "not_covered_benefit": "Not a covered benefit",
+    "out_of_network": "Provider is out of network",
+    "internal_criteria_not_met": "Plan's own criteria not met",
+    "lower_level_of_care": "A lower level of care would do",
+    "other": "Other reason",
+}
+
+
 @lru_cache(maxsize=1)
 def samples() -> list[dict]:
     path = LETTERS / "dev.jsonl"
@@ -158,8 +170,9 @@ def samples() -> list[dict]:
     pick = {}
     for r in rows:  # one example per reason category
         pick.setdefault(r["labels"]["reason_category"], r)
-    return [{"id": r["id"], "label": f"{r['labels']['reason_category'].replace('_', ' ')} ({r['id']})", "text": r["text"]}
-            for r in pick.values()]
+    return [{"id": r["id"], "label": f"Sample {n}: {REASON_LABELS.get(cat, cat.replace('_', ' ').capitalize())}",
+             "text": r["text"]}
+            for n, (cat, r) in enumerate(pick.items(), 1)]
 
 
 def sample_text(sample_id: str) -> Optional[str]:
