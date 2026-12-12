@@ -20,7 +20,7 @@ import re
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -149,6 +149,8 @@ def _too_large(request: Request):
     return _plain(request, f"That letter is too long. The limit is {MAX_CHARS:,} characters.", 413)
 
 
+DEMO_DAYS_AFTER_NOTICE = 7
+
 # What a visitor sees in the sample picker, one per reason category. Sample ids stay internal.
 REASON_LABELS = {
     "insufficient_information": "Medical records were missing",
@@ -171,8 +173,28 @@ def samples() -> list[dict]:
     for r in rows:  # one example per reason category
         pick.setdefault(r["labels"]["reason_category"], r)
     return [{"id": r["id"], "label": f"Sample {n}: {REASON_LABELS.get(cat, cat.replace('_', ' ').capitalize())}",
-             "text": r["text"]}
+             "text": r["text"], "demo_today": demo_today(r["labels"].get("notice_date"))}
             for n, (cat, r) in enumerate(pick.items(), 1)]
+
+
+def demo_today(notice_date: Optional[str]) -> str:
+    """A date a week after a sample's notice date, inside its appeal window.
+
+    The samples are dated early in 2026, so measuring them against the real date would show
+    every deadline as passed and hide the deadline feature. A visitor can still pick any date.
+    """
+    if not notice_date:
+        return ""
+    return (date.fromisoformat(notice_date) + timedelta(days=DEMO_DAYS_AFTER_NOTICE)).isoformat()
+
+
+def default_today(letter: str, sample_id: str) -> date:
+    """The date used when the date field is left blank: inside the window for a sample, else today."""
+    if SAMPLES_ONLY or (sample_id and not letter.strip()):
+        chosen = next((s for s in samples() if s["id"] == sample_id), None)
+        if chosen and chosen["demo_today"]:
+            return date.fromisoformat(chosen["demo_today"])
+    return date.today()
 
 
 def sample_text(sample_id: str) -> Optional[str]:
@@ -233,7 +255,7 @@ def blanks(text: str) -> Markup:
 
 def page(request: Request, status: int = 200, **ctx) -> HTMLResponse:
     base = {"samples": samples(), "samples_only": SAMPLES_ONLY, "max_chars": MAX_CHARS, "result": None,
-            "letter": "", "sample_id": "", "today": date.today().isoformat(), "error": None}
+            "letter": "", "sample_id": "", "today": "", "error": None}
     return templates.TemplateResponse(request, "index.html", {**base, **ctx}, status_code=status)
 
 
@@ -259,10 +281,10 @@ def analyze(
 ):
     form = {"letter": "" if SAMPLES_ONLY else letter[:MAX_CHARS], "sample_id": sample_id,
             "notice_date": notice_date, "received": received, "expedited": bool(expedited),
-            "today": today or date.today().isoformat()}
+            "today": today}
     try:
         text = choose_letter(letter, sample_id)
-        t = parse_date(today, "the date you entered for today") or date.today()
+        t = parse_date(today, "the date you entered for today") or default_today(letter, sample_id)
         nd = parse_date(notice_date, "the corrected notice date")
         rd = parse_date(received, "the date the letter arrived")
     except InputError as e:
@@ -296,7 +318,7 @@ class AnalyzeRequest(BaseModel):
 def api(payload: AnalyzeRequest):
     try:
         text = choose_letter(payload.letter, payload.sample_id)
-        t = parse_date(payload.today, "the date you entered for today") or date.today()
+        t = parse_date(payload.today, "the date you entered for today") or default_today(payload.letter, payload.sample_id)
         nd = parse_date(payload.notice_date, "the corrected notice date")
         rd = parse_date(payload.received, "the date the letter arrived")
     except InputError as e:

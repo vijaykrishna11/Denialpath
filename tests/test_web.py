@@ -1,6 +1,8 @@
 import json
+from datetime import date
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from denialpath.web.app import app
@@ -181,3 +183,31 @@ def test_sample_picker_uses_plain_labels_not_internal_ids():
     assert "Sample 1: Medical records were missing" in r.text
     assert ">insufficient information (dev-000)<" not in r.text
     assert "(dev-0" not in r.text
+
+
+@pytest.mark.parametrize("samples_only", [True, False])
+def test_default_demo_date_keeps_every_sample_deadline_open(monkeypatch, samples_only):
+    monkeypatch.setattr(webapp, "SAMPLES_ONLY", samples_only)
+    for s in webapp.samples():
+        r = client.post("/", data={"sample_id": s["id"], "today": ""})
+        assert r.status_code == 200, s["id"]
+        assert "File by " in r.text and "days left" in r.text, s["id"]
+        assert "Deadline passed" not in r.text, s["id"]
+        assert f'value="{s["demo_today"]}"' in r.text  # the date used is shown and can be changed
+
+
+def test_a_later_date_still_shows_a_passed_deadline_for_a_sample():
+    s = webapp.samples()[0]
+    r = client.post("/", data={"sample_id": s["id"], "today": "2026-12-12"})
+    assert "Deadline passed" in r.text and "The filing deadline has passed" in r.text
+
+
+def test_pasted_letter_with_blank_date_uses_the_real_date():
+    r = client.post("/", data={"letter": LETTER, "today": ""})
+    assert f'value="{date.today().isoformat()}"' in r.text
+
+
+def test_api_uses_the_demo_date_for_a_sample():
+    s = webapp.samples()[0]
+    body = client.post("/api/analyze", json={"sample_id": s["id"]}).json()
+    assert body["deadline"]["is_late"] is False
