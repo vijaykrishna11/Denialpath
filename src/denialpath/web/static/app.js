@@ -1,12 +1,16 @@
 // Progressive enhancement only: the page works without this script.
 document.addEventListener("DOMContentLoaded", function () {
   // Choosing a sample shows its text in the box so the person can read it before submitting.
+  // It also sets the date to one inside that letter's appeal window, which the person can change.
   var select = document.getElementById("sample_id");
   var box = document.getElementById("letter");
-  if (select && box) {
+  var today = document.getElementById("today");
+  if (select) {
     select.addEventListener("change", function () {
       var opt = select.options[select.selectedIndex];
-      if (opt && opt.dataset.text !== undefined) box.value = opt.dataset.text;
+      if (!opt) return;
+      if (box && opt.dataset.text !== undefined) box.value = opt.dataset.text;
+      if (today && opt.dataset.today) today.value = opt.dataset.today;
     });
   }
 
