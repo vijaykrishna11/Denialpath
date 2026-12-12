@@ -1,0 +1,31 @@
+# Hand-written relevance judgments for the retrieval evaluation.
+#
+# A passage is "relevant" to a denial when a reader preparing a reconsideration request
+# would want it in front of them to answer the plan's stated reason. Process passages
+# (how to file, deadlines, expedited review, next levels) are attached to every draft by
+# the rules engine, so they are not part of the retrieval task and are not listed here.
+#
+# Relevant set for a letter = by_reason[reason_category] + by_setting[setting]
+#   (by_setting applies only when the reason is about medical necessity or level of care).
+# Written by the project author before running retrieval on the test split. These are one
+# person's judgments, not an independent annotation.
+
+by_reason:
+  not_medically_necessary: [MA-NCD, MA-TM-RULES, MA-REVIEWER]
+  lower_level_of_care: [MA-TM-RULES, MA-REVIEWER]
+  internal_criteria_not_met: [MA-INTERNAL-WHEN, MA-INTERNAL-PUBLIC, MA-NCD]
+  insufficient_information: [MA-NOTICE-CONTENT, MA-INTERNAL-PUBLIC]
+  not_covered_benefit: [MA-NCD, MA-NOTICE-CONTENT]
+  out_of_network: [MA-PA-COURSE, MA-NOTICE-CONTENT]
+  other: [MA-NOTICE-CONTENT]
+
+setting_applies_to: [not_medically_necessary, lower_level_of_care, insufficient_information]
+
+by_setting:
+  snf: [SNF-SKILLED, SNF-LEVEL]
+  irf: [IRF-DISCIPLINES, IRF-INTENSITY, IRF-SUPERVISION]
+  home_health: [HH-QUALIFY]
+
+# insufficient_information + irf additionally needs the documentation passage.
+extra:
+  insufficient_information/irf: [IRF-DOCS]
