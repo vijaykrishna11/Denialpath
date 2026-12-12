@@ -377,7 +377,87 @@ To appeal, send a written reconsideration request within 65 days of this notice.
 """
 
 
+# Second development set (templates O-S), used to generalize the extractor. The layout of
+# tmpl_o follows CMS's public model notice CMS-10003-NDMC (field labels and section order;
+# the wording here is our own).
+def tmpl_o(c, rng):
+    return f"""{c['plan']}
+NOTICE OF DENIAL OF MEDICAL COVERAGE
+
+Date: {c['date_s']}
+Beneficiary's name: {c['name']}
+Member ID Number: {c['member_id']}
+
+We have denied the following services or items that you or your physician requested:
+{c['service']}
+
+We denied this request because:
+{c['reason'][0].upper() + c['reason'][1:]}
+
+WHAT IF I DON'T AGREE WITH THIS DECISION?
+You have the right to appeal. You must ask for an appeal within 65 calendar days from the date of this notice.
+"""
+
+
+def tmpl_p(c, rng):
+    rec = f"Date request received: {c['received_s']}\n" if c.get("received_s") else ""
+    return f"""{c['plan']}
+Prior Authorization Determination
+
+{rec}Date of notice: {c['date_s']}
+Patient name: {c['name']}
+Ordering physician: {c['provider']}
+Procedure / item: {c['service']}
+Determination: Not approved
+Denial reason: {c['reason'][0].upper() + c['reason'][1:]}
+
+Appeal: you may ask for a reconsideration within 65 days of the date of notice.
+"""
+
+
+def tmpl_q(c, rng):
+    rec = f"On {c['received_s']}, " if c.get("received_s") else ""
+    return f"""Mailed: {c['date_s']}
+
+Dear {c['name']}:
+
+{rec}{c['provider']} asked {c['plan']} to cover {c['service']}. We have decided to deny this
+request. The reason is that {c['reason'][0].lower() + c['reason'][1:]}
+
+You may appeal within 65 days of the mailing date. Ask for a fast appeal if your health is at risk.
+"""
+
+
+def tmpl_r(c, rng):
+    return f"""From: {c['plan']} <appeals@example.org>
+To: {c['name']}
+Sent: {c['date_s']}
+Subject: Authorization denied for {c['service']}
+
+The authorization your provider ({c['provider']}) requested was denied.
+Rationale: {c['reason'][0].upper() + c['reason'][1:]}
+
+You can request a reconsideration within 65 days of this message.
+"""
+
+
+def tmpl_s(c, rng):
+    rec = f"Received | {c['received_s']}\n" if c.get("received_s") else ""
+    return f"""{c['plan']} | Utilization Review
+
+{rec}Decision date | {c['date_s']}
+Enrollee | {c['name']}
+Item | {c['service']}
+Status | Denied
+Rationale | {c['reason'][0].upper() + c['reason'][1:]}
+Provider | {c['provider']}
+
+Reconsideration requests must be filed within 65 days of the decision date.
+"""
+
+
 DEV = [tmpl_a, tmpl_b, tmpl_c, tmpl_d]
+DEV_2 = [tmpl_o, tmpl_p, tmpl_q, tmpl_r, tmpl_s]
 HELDOUT_2 = [tmpl_h, tmpl_i, tmpl_j]
 HELDOUT_3 = [tmpl_k, tmpl_l, tmpl_m, tmpl_n]
 HELDOUT = [tmpl_e, tmpl_f, tmpl_g]
@@ -518,6 +598,22 @@ def build_test2(out: Path, seed: int = 23, n: int = 30) -> int:
     return len(rows)
 
 
+def build_dev2(out: Path, seed: int = 41, n: int = 50) -> int:
+    """Second development split from templates O-S (10 each), own seed."""
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        tmpl = DEV_2[i % len(DEV_2)]
+        case, labels = make_case(rng, i)
+        text = tmpl(case, rng)
+        rows.append({"id": f"dev2-{i:03d}", "template": tmpl.__name__, "noise": False,
+                     "text": text, "labels": finalize(text, case, labels)})
+    with open(out / "dev2.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return len(rows)
+
+
 def build_test3(out: Path, seed: int = 31, n: int = 40) -> int:
     """Third held-out split from templates K-N (10 each), own seed."""
     rng = random.Random(seed)
@@ -542,3 +638,4 @@ if __name__ == "__main__":
     print(build(Path(a.out), a.seed))
     print({"test2": build_test2(Path(a.out))})
     print({"test3": build_test3(Path(a.out))})
+    print({"dev2": build_dev2(Path(a.out))})
