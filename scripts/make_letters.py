@@ -528,9 +528,11 @@ def make_case(rng: random.Random, idx: int, received_prob: float = 0.4):
 
 
 def finalize(text: str, case: dict, labels: dict) -> dict:
-    """A label only counts if the letter shows it: drop the received date when the template omits it."""
+    """A label only counts if the letter shows it: drop the received date or provider when the template omits it."""
     if case.get("received_s") and case["received_s"] not in text:
         labels = {**labels, "request_received_date": None}
+    if case.get("provider") and case["provider"] not in text:
+        labels = {**labels, "requesting_provider": None}
     return labels
 
 
