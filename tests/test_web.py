@@ -26,7 +26,7 @@ def test_form_shows_deadline_draft_and_evidence():
 
 def test_notice_date_can_be_corrected():
     r = client.post("/", data={"letter": LETTER, "today": "2026-02-01", "notice_date": "2026-01-30"})
-    assert "File by April 05, 2026" in r.text
+    assert "File by April 5, 2026" in r.text
 
 
 def test_letter_text_is_escaped():
@@ -146,3 +146,22 @@ def test_rate_limit_per_client(monkeypatch):
     assert codes[:2] == [400, 400] and codes[2] == 429
     assert client.get("/").status_code == 200  # reading the page isn't limited
     webapp._recent.clear()
+
+
+def test_deadline_shows_days_left_and_readable_fields():
+    r = client.post("/", data={"letter": LETTER, "today": "2026-02-01"})
+    assert "58 days left" in r.text
+    assert "January 25, 2026" in r.text  # notice date shown in words, not 2026-01-25
+    assert "Insufficient information" in r.text
+
+
+def test_late_deadline_is_marked_passed():
+    r = client.post("/", data={"letter": LETTER, "today": "2026-04-10"})
+    assert "Deadline passed: March 31, 2026" in r.text
+    assert "10 days ago" in r.text
+
+
+def test_home_page_has_empty_results_state_and_step_flow():
+    r = client.get("/")
+    assert "Your results will show here" in r.text
+    assert 'aria-label="How it works"' in r.text

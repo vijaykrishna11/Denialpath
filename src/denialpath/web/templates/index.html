@@ -3,25 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>{% if error %}Error: {% elif result %}Results: {% endif %}DenialPath (demo)</title>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-<header>
-  <h1>DenialPath</h1>
-  <p>Medicare Advantage prior-authorization denials: read the notice, work out the deadline, and draft a cited reconsideration request.</p>
-  <p class="notice" role="note">Demo on synthetic letters. This is not legal advice. No patient advocate or counselor has reviewed it yet,
-  and it has not been tested on real denial notices.
-  {% if samples_only %}This copy only reads the sample letters below.{% else %}Don't paste real personal or medical information.{% endif %}</p>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#fff"/><path d="M8 7h6.5a7 7 0 0 1 0 14H8z" fill="none" stroke="#0b1f4b" stroke-width="2.6"/><path d="M12 14h8" stroke="#1a52a6" stroke-width="2.6" stroke-linecap="round"/></svg>
+      DenialPath <span class="sr-only">(demo)</span>
+    </div>
+    <h1>Turn a prior-authorization denial into a cited appeal draft</h1>
+    <p class="lede">For Medicare Advantage denial notices. DenialPath reads the notice, works out the filing deadline with a versioned rules engine, finds the rules that apply, and drafts a reconsideration request where every sentence cites its source and anything it doesn't know is left blank.</p>
+    <ol class="steps" aria-label="How it works">
+      <li><b>1</b><span>The denial notice</span></li>
+      <li><b>2</b><span>What the notice says</span></li>
+      <li><b>3</b><span>Your deadline</span></li>
+      <li><b>4</b><span>Cited draft</span></li>
+    </ol>
+  </div>
 </header>
+<div class="disclaimer">
+  <div class="wrap"><p role="note"><strong>Demo on synthetic letters.</strong> This is not legal advice. No patient advocate or counselor has reviewed it yet,
+  and it has not been tested on real denial notices.
+  {% if samples_only %}This copy only reads the sample letters below.{% else %}Don't paste real personal or medical information.{% endif %}</p></div>
+</div>
 <main id="main" tabindex="-1">
+<div class="wrap">
 {% if error %}<div class="error" role="alert" id="form-error">{{ error }}</div>{% endif %}
-<form method="post" action="/" {% if error %}aria-describedby="form-error"{% endif %}>
-<div class="grid">
-  <section aria-labelledby="h-notice">
-    <h2 id="h-notice">1. The denial notice</h2>
+<div class="layout">
+  <form class="input" method="post" action="/" {% if error %}aria-describedby="form-error"{% endif %}>
+  <section class="card" aria-labelledby="h-notice">
+    <h2 id="h-notice"><span class="num" aria-hidden="true">1</span>The denial notice</h2>
     {% if samples %}
     <label for="sample_id">{% if samples_only %}Choose a synthetic sample letter{% else %}Load a synthetic sample{% endif %}</label>
     <select id="sample_id" name="sample_id" {% if samples_only %}required{% endif %}>
@@ -37,65 +53,84 @@
     {% endif %}
     <label for="today">Today's date</label>
     <input type="date" id="today" name="today" value="{{ today }}">
-    <label for="notice_date">Correct the date on the notice (only if it was read wrong)</label>
-    <input type="date" id="notice_date" name="notice_date" value="{{ notice_date or '' }}">
-    <label for="received">Day the letter actually arrived (optional)</label>
-    <input type="date" id="received" name="received" value="{{ received or '' }}">
-    <label for="expedited"><input type="checkbox" id="expedited" name="expedited" {% if expedited %}checked{% endif %}> Ask for a fast (expedited) decision</label>
+    <details class="more" {% if notice_date or received or expedited %}open{% endif %}>
+      <summary>More options</summary>
+      <label for="notice_date">Correct the date on the notice (only if it was read wrong)</label>
+      <input type="date" id="notice_date" name="notice_date" value="{{ notice_date or '' }}">
+      <label for="received">Day the letter actually arrived (optional)</label>
+      <input type="date" id="received" name="received" value="{{ received or '' }}">
+      <label class="check" for="expedited"><input type="checkbox" id="expedited" name="expedited" {% if expedited %}checked{% endif %}> Ask for a fast (expedited) decision</label>
+    </details>
     <button type="submit">Read the notice</button>
   </section>
-  <div aria-live="polite" id="results">
+  </form>
+
+  <div class="output" aria-live="polite" id="results">
   {% if result %}
     {% set ex = result.extraction %}
-    <section aria-labelledby="h-deadline">
-      <h2 id="h-deadline">2. Deadline</h2>
-      {% if result.deadline %}
-        <p class="big">{% if result.deadline.is_late %}Deadline passed: {% else %}File by {% endif %}{{ result.deadline.filing_deadline.strftime('%B %d, %Y') }}</p>
-        <ul>{% for s in result.summary %}<li>{{ s.text }} <span class="cite">[{{ s.citations|join(', ') }}]</span></li>{% endfor %}</ul>
-        <p class="cite">Rules version {{ result.deadline.ruleset_version }}. Based on the notice date {{ result.deadline.notice_date }}. Check it against the highlighted date below.</p>
+    {% set dl = result.deadline %}
+    <section class="card" aria-labelledby="h-fields">
+      <h2 id="h-fields"><span class="num" aria-hidden="true">2</span>What the notice says</h2>
+      <dl class="fields">
+        {% for name, label in [('plan_name','Plan'),('member_name','Member'),('notice_date','Date of notice'),('request_received_date','Request received'),('service_denied','Service denied'),('stated_reason','Stated reason'),('reason_category','Reason type'),('item_type','Item type')] %}
+        {% set v = ex[name].value %}{% set shown = (v.value if v and v.value is defined else v) %}
+        <dt>{{ label }}</dt><dd>{% if shown %}{% if name in ('notice_date','request_received_date') %}{{ shown|longdate }}{% elif name in ('reason_category','item_type') %}{{ shown|replace('_',' ')|capitalize }}{% else %}{{ shown }}{% endif %}{% else %}<span class="none">Not found in the notice</span>{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </section>
+
+    <section class="card deadline{% if dl and dl.is_late %} late{% endif %}" aria-labelledby="h-deadline">
+      <h2 id="h-deadline"><span class="num" aria-hidden="true">3</span>Your deadline</h2>
+      {% if dl %}
+        <p class="due"><span class="label">{% if dl.is_late %}The filing deadline has passed{% else %}Deadline to ask the plan to reconsider{% endif %}</span>
+          <span class="date">{% if dl.is_late %}Deadline passed: {% else %}File by {% endif %}{{ dl.filing_deadline|longdate }}</span>
+          {% if dl.days_left is not none %}<span class="pill">{% if dl.is_late %}{{ -dl.days_left }} day{{ '' if dl.days_left == -1 else 's' }} ago{% elif dl.days_left == 0 %}Due today{% else %}{{ dl.days_left }} day{{ '' if dl.days_left == 1 else 's' }} left{% endif %}</span>{% endif %}
+        </p>
+        <ul class="facts">{% for s in result.summary %}<li>{{ s.text }} <span class="cites">{% for c in s.citations %}<span class="cite">{{ c }}</span>{% endfor %}</span></li>{% endfor %}</ul>
+        <p class="meta">Rules version {{ dl.ruleset_version }}. Based on the notice date {{ dl.notice_date|longdate }}. Check it against the highlighted date below.</p>
       {% else %}
-        <p class="flag">I couldn't find the date on the notice. Enter it on the left to get the deadline.</p>
+        <p class="flag">I couldn't find the date on the notice. Enter it under More options to get the deadline.</p>
       {% endif %}
       {% for f in result.safety_flags %}<p class="flag"><span aria-hidden="true">⚠ </span><span class="sr-only">Warning: </span>{{ f }}</p>{% endfor %}
     </section>
-    <section aria-labelledby="h-fields">
-      <h2 id="h-fields">3. What the notice says</h2>
-      <table>
-        <caption class="sr-only">Values read from the notice</caption>
-        {% for name in ['plan_name','member_name','notice_date','request_received_date','service_denied','stated_reason','reason_category','item_type'] %}
-        {% set v = ex[name].value %}
-        <tr><th scope="row">{{ name.replace('_',' ') }}</th><td>{{ (v.value if v and v.value is defined else v) or '— not found —' }}</td></tr>
-        {% endfor %}
-      </table>
+
+    <section class="card" aria-labelledby="h-draft">
+      <h2 id="h-draft"><span class="num" aria-hidden="true">4</span>Cited draft <span class="sub">Reconsideration request. Fill in every highlighted blank and sign it yourself.</span></h2>
+      <div class="letter-paper">{{ draft_html }}</div>
+      {% if result.draft.unsupported %}
+      <div class="removed">
+        <p class="flag">Removed because they couldn't be checked against a source:</p>
+        <ul>{% for u in result.draft.unsupported %}<li>{{ u }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="h-sources">
+      <h2 id="h-sources">Where each sentence comes from</h2>
+      <ul class="sources">
+      {% for h in result.passages %}
+        <li><h3><span class="cite">{{ h.passage.id }}</span> {{ h.passage.citation }}</h3>
+          <p>{{ h.passage.text }}</p>
+          <p class="src"><a href="{{ h.passage.source_url }}" rel="noopener noreferrer">Source for {{ h.passage.id }}</a> (paraphrased, read {{ h.passage.retrieved }})</p></li>
+      {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="h-evidence">
+      <h2 id="h-evidence">Where each value came from in the notice</h2>
+      <p class="legend">Highlighted text is what each value above was read from.</p>
+      <pre class="evidence">{{ marked }}</pre>
+    </section>
+  {% else %}
+    <section class="card empty" aria-label="Results">
+      <strong>Your results will show here</strong>
+      Choose a sample letter{% if not samples_only %} or paste a notice{% endif %}, then press Read the notice. You'll get what the notice says, the deadline, and a draft with its sources.
     </section>
   {% endif %}
   </div>
 </div>
-</form>
-{% if result %}
-<section aria-labelledby="h-draft">
-  <h2 id="h-draft">4. Draft reconsideration request <span class="cite">(fill in every highlighted blank and sign it yourself)</span></h2>
-  <pre>{{ draft_html }}</pre>
-  {% if result.draft.unsupported %}
-  <p class="flag">Removed because they couldn't be checked against a source:</p>
-  <ul>{% for u in result.draft.unsupported %}<li class="cite">{{ u }}</li>{% endfor %}</ul>
-  {% endif %}
-</section>
-<section aria-labelledby="h-sources">
-  <h2 id="h-sources">5. Where each sentence comes from</h2>
-  <table>
-  <caption class="sr-only">Sources cited in the draft</caption>
-  {% for h in result.passages %}
-    <tr><th scope="row">{{ h.passage.id }}<br><span class="cite">{{ h.passage.citation }}</span></th>
-        <td>{{ h.passage.text }} <br><a class="cite" href="{{ h.passage.source_url }}" rel="noopener noreferrer">Source for {{ h.passage.id }}</a> <span class="cite">(paraphrased, read {{ h.passage.retrieved }})</span></td></tr>
-  {% endfor %}
-  </table>
-</section>
-<section aria-labelledby="h-evidence">
-  <h2 id="h-evidence">6. Where each value came from in the notice</h2>
-  <pre>{{ marked }}</pre>
-</section>
-{% endif %}
+</div>
 </main>
+<footer><div class="wrap">DenialPath is a portfolio demo. It reads synthetic letters only and makes no prediction about whether an appeal will succeed.</div></footer>
 </body>
 </html>
