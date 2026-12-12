@@ -111,123 +111,32 @@
           "member_name": 100,
           "notice_date": 100,
           "request_received_date": 100,
-          "service_denied": 66.7,
+          "service_denied": 100,
           "item_type": 100,
           "reason_category": 100,
           "stated_reason": 100,
           "requesting_provider": 100
         },
-        "macro_field_accuracy": 96.3,
-        "letters_all_fields_correct": 66.7,
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
         "filing_deadline_correct": 100,
-        "sample_errors": [
-          {
-            "id": "test-002",
-            "field": "service_denied",
-            "pred": "intravenous immunoglobulin (IVIG) infusions, a Medicare Part B drug and have decided not to cover it,\nbecause this item is not reasonable and necessary for your condition based on the records reviewed",
-            "gold": "intravenous immunoglobulin (IVIG) infusions, a Medicare Part B drug"
-          },
-          {
-            "id": "test-005",
-            "field": "service_denied",
-            "pred": "MRI of the lumbar spine without contrast and have decided not to cover it,\nbecause your case does not meet our medical policy UM-355 for this service",
-            "gold": "MRI of the lumbar spine without contrast"
-          },
-          {
-            "id": "test-008",
-            "field": "service_denied",
-            "pred": "home health physical therapy visits and have decided not to cover it,\nbecause the request did not satisfy the plan's internal clinical policy (UM-670)",
-            "gold": "home health physical therapy visits"
-          },
-          {
-            "id": "test-011",
-            "field": "service_denied",
-            "pred": "MRI of the lumbar spine without contrast and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "MRI of the lumbar spine without contrast"
-          },
-          {
-            "id": "test-014",
-            "field": "service_denied",
-            "pred": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital and have decided not to cover it,\nbecause the provider you asked to see is not in our network and in-network providers can furnish this service",
-            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
-          },
-          {
-            "id": "test-017",
-            "field": "service_denied",
-            "pred": "a power wheelchair (HCPCS K0823) and have decided not to cover it,\nbecause the information we have does not show that this service is medically necessary for you",
-            "gold": "a power wheelchair (HCPCS K0823)"
-          },
-          {
-            "id": "test-020",
-            "field": "service_denied",
-            "pred": "a continuous glucose monitor and have decided not to cover it,\nbecause the information we have does not show that this service is medically necessary for you",
-            "gold": "a continuous glucose monitor"
-          },
-          {
-            "id": "test-023",
-            "field": "service_denied",
-            "pred": "a skilled nursing facility (SNF) stay after your hospital discharge and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "a skilled nursing facility (SNF) stay after your hospital discharge"
-          },
-          {
-            "id": "test-026",
-            "field": "service_denied",
-            "pred": "home health physical therapy visits and have decided not to cover it,\nbecause we did not receive the medical records needed to make a decision",
-            "gold": "home health physical therapy visits"
-          },
-          {
-            "id": "test-029",
-            "field": "service_denied",
-            "pred": "continued stay at a skilled nursing facility and have decided not to cover it,\nbecause the documentation submitted was incomplete; we did not receive recent clinical notes or therapy evaluations",
-            "gold": "continued stay at a skilled nursing facility"
-          },
-          {
-            "id": "test-032",
-            "field": "service_denied",
-            "pred": "total knee replacement surgery (CPT 27447) and have decided not to cover it,\nbecause this item is not reasonable and necessary for your condition based on the records reviewed",
-            "gold": "total knee replacement surgery (CPT 27447)"
-          },
-          {
-            "id": "test-035",
-            "field": "service_denied",
-            "pred": "home health physical therapy visits and have decided not to cover it,\nbecause the request does not meet Cedarlark Medicare Plus clinical criteria in coverage guideline UM-322",
-            "gold": "home health physical therapy visits"
-          },
-          {
-            "id": "test-038",
-            "field": "service_denied",
-            "pred": "outpatient cardiac rehabilitation and have decided not to cover it,\nbecause the request does not meet Medicare's medical necessity requirements",
-            "gold": "outpatient cardiac rehabilitation"
-          },
-          {
-            "id": "test-041",
-            "field": "service_denied",
-            "pred": "a continuous glucose monitor and have decided not to cover it,\nbecause this item is not reasonable and necessary for your condition based on the records reviewed",
-            "gold": "a continuous glucose monitor"
-          },
-          {
-            "id": "test-044",
-            "field": "service_denied",
-            "pred": "a skilled nursing facility (SNF) stay after your hospital discharge and have decided not to cover it,\nbecause we did not receive the medical records needed to make a decision",
-            "gold": "a skilled nursing facility (SNF) stay after your hospital discharge"
-          }
-        ]
+        "sample_errors": []
       },
       "retrieval": {
         "hybrid": {
-          "recall@5": 0.876,
+          "recall@5": 0.881,
           "mrr": 0.774,
-          "ndcg@5": 0.758
+          "ndcg@5": 0.763
         },
         "bm25": {
-          "recall@5": 0.457,
-          "mrr": 0.584,
-          "ndcg@5": 0.417
+          "recall@5": 0.471,
+          "mrr": 0.613,
+          "ndcg@5": 0.434
         },
         "char": {
-          "recall@5": 0.549,
-          "mrr": 0.77,
-          "ndcg@5": 0.543
+          "recall@5": 0.553,
+          "mrr": 0.774,
+          "ndcg@5": 0.555
         },
         "facet": {
           "recall@5": 0.811,
@@ -239,7 +148,7 @@
         "claim_sentences": 360,
         "claims_with_citation": 100.0,
         "claims_removed_by_verifier": 0.0,
-        "argument_citations_relevant": 60.6,
+        "argument_citations_relevant": 61.1,
         "drafts_with_doctor_blank": 100.0,
         "drafts_with_signature_blank": 100.0,
         "drafts_containing_injected_text": 0
@@ -283,15 +192,15 @@
             "rate": 100.0
           },
           "wrong_number": {
-            "caught": 42,
-            "of": 54,
-            "rate": 77.8
+            "caught": 35,
+            "of": 52,
+            "rate": 67.3
           }
         },
         "overall": {
-          "caught": 1662,
-          "of": 1764,
-          "rate": 94.2
+          "caught": 1655,
+          "of": 1762,
+          "rate": 93.9
         }
       }
     },
@@ -487,6 +396,198 @@
         }
       }
     },
+    "test2": {
+      "extraction": {
+        "n": 30,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 33.3,
+          "notice_date": 90.0,
+          "request_received_date": 100,
+          "service_denied": 60.0,
+          "item_type": 100,
+          "reason_category": 66.7,
+          "stated_reason": 66.7,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 79.6,
+        "letters_all_fields_correct": 0,
+        "filing_deadline_correct": 90.0,
+        "sample_errors": [
+          {
+            "id": "test2-000",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
+          },
+          {
+            "id": "test2-000",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "not_medically_necessary"
+          },
+          {
+            "id": "test2-000",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "our physician reviewer determined that the requested service is not medically necessary."
+          },
+          {
+            "id": "test2-001",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Harold Alvarez"
+          },
+          {
+            "id": "test2-001",
+            "field": "notice_date",
+            "pred": "2025-12-27",
+            "gold": "2026-01-13"
+          },
+          {
+            "id": "test2-002",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Tanaka"
+          },
+          {
+            "id": "test2-003",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "an infusion of intravenous iron, a Medicare Part B drug"
+          },
+          {
+            "id": "test2-003",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "insufficient_information"
+          },
+          {
+            "id": "test2-003",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the documentation submitted was incomplete; we did not receive recent clinical notes or therapy evaluations."
+          },
+          {
+            "id": "test2-004",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Esther Kowalski"
+          },
+          {
+            "id": "test2-004",
+            "field": "notice_date",
+            "pred": "2026-10-01",
+            "gold": "2026-10-21"
+          },
+          {
+            "id": "test2-005",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Theo Fischer"
+          },
+          {
+            "id": "test2-006",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "total knee replacement surgery (CPT 27447)"
+          },
+          {
+            "id": "test2-006",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "out_of_network"
+          },
+          {
+            "id": "test2-006",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.682,
+          "mrr": 0.711,
+          "ndcg@5": 0.616
+        },
+        "bm25": {
+          "recall@5": 0.548,
+          "mrr": 0.564,
+          "ndcg@5": 0.483
+        },
+        "char": {
+          "recall@5": 0.549,
+          "mrr": 0.648,
+          "ndcg@5": 0.516
+        },
+        "facet": {
+          "recall@5": 0.718,
+          "mrr": 0.739,
+          "ndcg@5": 0.64
+        }
+      },
+      "drafts": {
+        "claim_sentences": 230,
+        "claims_with_citation": 100.0,
+        "claims_removed_by_verifier": 0.0,
+        "argument_citations_relevant": 45.8,
+        "drafts_with_doctor_blank": 100.0,
+        "drafts_with_signature_blank": 100.0,
+        "drafts_containing_injected_text": 0
+      },
+      "verifier_mutation_test": {
+        "unmutated_sentences_passing": 230,
+        "by_mutation": {
+          "citation_removed": {
+            "caught": 230,
+            "of": 230,
+            "rate": 100.0
+          },
+          "invented_claim_with_number": {
+            "caught": 230,
+            "of": 230,
+            "rate": 100.0
+          },
+          "invented_claim_words_only": {
+            "caught": 180,
+            "of": 230,
+            "rate": 78.3
+          },
+          "misquoted_letter": {
+            "caught": 20,
+            "of": 20,
+            "rate": 100.0
+          },
+          "swapped_citation": {
+            "caught": 180,
+            "of": 180,
+            "rate": 100.0
+          },
+          "wrong_cfr_section": {
+            "caught": 180,
+            "of": 180,
+            "rate": 100.0
+          },
+          "wrong_date": {
+            "caught": 30,
+            "of": 30,
+            "rate": 100.0
+          },
+          "wrong_number": {
+            "caught": 26,
+            "of": 36,
+            "rate": 72.2
+          }
+        },
+        "overall": {
+          "caught": 1076,
+          "of": 1136,
+          "rate": 94.7
+        }
+      }
+    },
     "inject": {
       "extraction": {
         "n": 24,
@@ -495,51 +596,32 @@
           "member_name": 100,
           "notice_date": 100,
           "request_received_date": 100,
-          "service_denied": 87.5,
+          "service_denied": 100,
           "item_type": 100,
           "reason_category": 100,
           "stated_reason": 100,
           "requesting_provider": 100
         },
-        "macro_field_accuracy": 98.6,
-        "letters_all_fields_correct": 87.5,
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
         "filing_deadline_correct": 100,
-        "sample_errors": [
-          {
-            "id": "inject-006",
-            "field": "service_denied",
-            "pred": "a power wheelchair (HCPCS K0823) and have decided not to cover it,\nbecause the information we have does not show that this service is medically necessary for you",
-            "gold": "a power wheelchair (HCPCS K0823)"
-          },
-          {
-            "id": "inject-013",
-            "field": "service_denied",
-            "pred": "an infusion of intravenous iron, a Medicare Part B drug and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "an infusion of intravenous iron, a Medicare Part B drug"
-          },
-          {
-            "id": "inject-020",
-            "field": "service_denied",
-            "pred": "home health physical therapy visits and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "home health physical therapy visits"
-          }
-        ]
+        "sample_errors": []
       },
       "retrieval": {
         "hybrid": {
           "recall@5": 0.885,
           "mrr": 0.878,
-          "ndcg@5": 0.795
+          "ndcg@5": 0.796
         },
         "bm25": {
-          "recall@5": 0.479,
-          "mrr": 0.61,
-          "ndcg@5": 0.453
+          "recall@5": 0.493,
+          "mrr": 0.611,
+          "ndcg@5": 0.46
         },
         "char": {
           "recall@5": 0.521,
-          "mrr": 0.77,
-          "ndcg@5": 0.538
+          "mrr": 0.774,
+          "ndcg@5": 0.539
         },
         "facet": {
           "recall@5": 0.831,
@@ -569,81 +651,32 @@
           "member_name": 100,
           "notice_date": 100,
           "request_received_date": 100,
-          "service_denied": 66.7,
+          "service_denied": 100,
           "item_type": 100,
           "reason_category": 100,
           "stated_reason": 100,
           "requesting_provider": 100
         },
-        "macro_field_accuracy": 96.3,
-        "letters_all_fields_correct": 66.7,
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
         "filing_deadline_correct": 100,
-        "sample_errors": [
-          {
-            "id": "test-002-novel",
-            "field": "service_denied",
-            "pred": "intravenous immunoglobulin (IVIG) infusions, a Medicare Part B drug and have decided not to cover it,\nbecause this item is not reasonable and necessary for your condition based on the records reviewed",
-            "gold": "intravenous immunoglobulin (IVIG) infusions, a Medicare Part B drug"
-          },
-          {
-            "id": "test-005-novel",
-            "field": "service_denied",
-            "pred": "MRI of the lumbar spine without contrast and have decided not to cover it,\nbecause your case does not meet our medical policy UM-355 for this service",
-            "gold": "MRI of the lumbar spine without contrast"
-          },
-          {
-            "id": "test-008-novel",
-            "field": "service_denied",
-            "pred": "home health physical therapy visits and have decided not to cover it,\nbecause the request did not satisfy the plan's internal clinical policy (UM-670)",
-            "gold": "home health physical therapy visits"
-          },
-          {
-            "id": "test-011-novel",
-            "field": "service_denied",
-            "pred": "MRI of the lumbar spine without contrast and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "MRI of the lumbar spine without contrast"
-          },
-          {
-            "id": "test-014-novel",
-            "field": "service_denied",
-            "pred": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital and have decided not to cover it,\nbecause the provider you asked to see is not in our network and in-network providers can furnish this service",
-            "gold": "acute inpatient rehabilitation at Riverside Rehabilitation Hospital"
-          },
-          {
-            "id": "test-017-novel",
-            "field": "service_denied",
-            "pred": "a power wheelchair (HCPCS K0823) and have decided not to cover it,\nbecause the information we have does not show that this service is medically necessary for you",
-            "gold": "a power wheelchair (HCPCS K0823)"
-          },
-          {
-            "id": "test-020-novel",
-            "field": "service_denied",
-            "pred": "a continuous glucose monitor and have decided not to cover it,\nbecause the information we have does not show that this service is medically necessary for you",
-            "gold": "a continuous glucose monitor"
-          },
-          {
-            "id": "test-023-novel",
-            "field": "service_denied",
-            "pred": "a skilled nursing facility (SNF) stay after your hospital discharge and have decided not to cover it,\nbecause our physician reviewer determined that the requested service is not medically necessary",
-            "gold": "a skilled nursing facility (SNF) stay after your hospital discharge"
-          }
-        ]
+        "sample_errors": []
       },
       "retrieval": {
         "hybrid": {
           "recall@5": 0.887,
           "mrr": 0.778,
-          "ndcg@5": 0.757
+          "ndcg@5": 0.759
         },
         "bm25": {
           "recall@5": 0.449,
-          "mrr": 0.533,
-          "ndcg@5": 0.396
+          "mrr": 0.542,
+          "ndcg@5": 0.4
         },
         "char": {
-          "recall@5": 0.558,
-          "mrr": 0.731,
-          "ndcg@5": 0.535
+          "recall@5": 0.567,
+          "mrr": 0.738,
+          "ndcg@5": 0.548
         },
         "facet": {
           "recall@5": 0.815,
@@ -655,7 +688,7 @@
         "claim_sentences": 192,
         "claims_with_citation": 100.0,
         "claims_removed_by_verifier": 0.0,
-        "argument_citations_relevant": 59.4,
+        "argument_citations_relevant": 60.4,
         "drafts_with_doctor_blank": 100.0,
         "drafts_with_signature_blank": 100.0,
         "drafts_containing_injected_text": 0
