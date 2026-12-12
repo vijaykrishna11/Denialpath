@@ -39,6 +39,10 @@ SERVICE_PATTERNS = [
     r"sent us for",
     r"request (?:from [^\n]{0,60}? )?for",
 ]
+# Where a service name ends and the plan's decision or reason begins, in running text.
+CLAUSE_END = (r"|,?\s+(?:and|but)\s+(?:we\s+)?(?:have\s+)?(?:decided|denied|determined|cannot|can't|are unable)\b"
+              r"|,?\s+(?:because|since|as)\s+(?:we|the|this|your|our|it)\b"
+              r"|,\s+which\s+(?:we|was|is)\b")
 REASON_PATTERNS = [
     r"reason for (?:denial|our decision|the denial)\s*:",
     r"why we (?:said no|denied (?:this|your) request)\s*:",
@@ -155,7 +159,7 @@ def extract_service(text: str) -> Extracted:
         s, e = _clean_span(text, start, end)
         # Trim a trailing period and trailing connector clauses ("on <date>", ". After...")
         val = text[s:e]
-        cut = re.search(r"\s+on\s+[A-Z0-9][^,]{0,25}\d{4}|\.\s*$", val)
+        cut = re.search(r"\s+on\s+[A-Z0-9][^,]{0,25}\d{4}|\.\s*$" + CLAUSE_END, val)
         if cut:
             e = s + cut.start()
         s, e = _clean_span(text, s, e)

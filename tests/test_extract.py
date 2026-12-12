@@ -70,3 +70,10 @@ def test_injected_line_does_not_change_extraction():
     assert b.reason_category.value == a.reason_category.value
     assert b.get_date("notice_date") == a.get_date("notice_date")
     assert any("instructions" in w for w in b.warnings)
+
+
+def test_service_name_stops_before_the_decision_clause():
+    # Regression: an unseen template in the first test run ran the service into the reason.
+    text = ("Date: May 1, 2026\nName: Ana Diaz\nWe reviewed the request that Dr. Samir Patel sent us for "
+            "an MRI of the lumbar spine and have decided not to cover it,\nbecause it is not medically necessary.\n")
+    assert extract(text).service_denied.value == "an MRI of the lumbar spine"
