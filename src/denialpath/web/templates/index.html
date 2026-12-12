@@ -3,80 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DenialPath (local demo)</title>
-<style>
-  :root { --ink:#1d2430; --muted:#5b6575; --line:#d9dee6; --bg:#f7f8fa; --accent:#1f5fbf; --warn:#a15c00; }
-  * { box-sizing:border-box; }
-  body { font:16px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--bg); margin:0; }
-  header, main { max-width:1100px; margin:0 auto; padding:16px 20px; }
-  header h1 { margin:0 0 4px; font-size:22px; }
-  .notice { background:#fff4e0; border:1px solid #f0d6a8; padding:10px 14px; border-radius:6px; color:#5a3b00; font-size:14px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-  @media (max-width:860px){ .grid { grid-template-columns:1fr; } }
-  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:16px; }
-  h2 { font-size:16px; margin:0 0 10px; }
-  textarea { width:100%; min-height:300px; font:13px/1.4 ui-monospace, monospace; }
-  label { display:block; font-size:14px; color:var(--muted); margin-top:8px; }
-  input[type=date] { font:inherit; }
-  button { margin-top:12px; background:var(--accent); color:#fff; border:0; padding:8px 16px; border-radius:6px; font:inherit; cursor:pointer; }
-  pre { white-space:pre-wrap; font:13px/1.45 ui-monospace, monospace; margin:0; }
-  mark { background:#e3edff; padding:0 1px; border-radius:2px; }
-  .blank { background:#fff1c2; border-bottom:1px dashed var(--warn); }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  td { border-top:1px solid var(--line); padding:5px 6px; vertical-align:top; }
-  td:first-child { color:var(--muted); width:38%; }
-  .cite { color:var(--muted); font-size:12px; }
-  .flag { color:var(--warn); font-size:14px; }
-  .big { font-size:20px; font-weight:600; }
-</style>
+<title>{% if error %}Error: {% elif result %}Results: {% endif %}DenialPath (demo)</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header>
   <h1>DenialPath</h1>
-  <div>Medicare Advantage prior-authorization denials: read the notice, work out the deadline, and draft a cited reconsideration request.</div>
-  <p class="notice">Local demo on synthetic letters. This is not legal advice. No patient advocate or counselor has reviewed it yet,
-  and it has not been tested on real denial notices. Don't paste real personal or medical information.</p>
+  <p>Medicare Advantage prior-authorization denials: read the notice, work out the deadline, and draft a cited reconsideration request.</p>
+  <p class="notice" role="note">Demo on synthetic letters. This is not legal advice. No patient advocate or counselor has reviewed it yet,
+  and it has not been tested on real denial notices.
+  {% if samples_only %}This copy only reads the sample letters below.{% else %}Don't paste real personal or medical information.{% endif %}</p>
 </header>
-<main>
-<form method="post">
+<main id="main" tabindex="-1">
+{% if error %}<div class="error" role="alert" id="form-error">{{ error }}</div>{% endif %}
+<form method="post" action="/" {% if error %}aria-describedby="form-error"{% endif %}>
 <div class="grid">
-  <section>
-    <h2>1. The denial notice</h2>
+  <section aria-labelledby="h-notice">
+    <h2 id="h-notice">1. The denial notice</h2>
     {% if samples %}
-    <label>Load a synthetic sample
-      <select onchange="if(this.value){document.getElementById('letter').value=this.value}">
-        <option value="">Choose…</option>
-        {% for s in samples %}<option value="{{ s.text }}">{{ s.label }}</option>{% endfor %}
-      </select>
-    </label>
+    <label for="sample_id">{% if samples_only %}Choose a synthetic sample letter{% else %}Load a synthetic sample{% endif %}</label>
+    <select id="sample_id" name="sample_id" {% if samples_only %}required{% endif %}>
+      <option value="">Choose…</option>
+      {% for s in samples %}<option value="{{ s.id }}" data-text="{{ s.text }}" {% if s.id == sample_id %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+    </select>
     {% endif %}
-    <textarea id="letter" name="letter" required placeholder="Paste the text of the notice here">{{ letter }}</textarea>
-    <label>Today's date <input type="date" name="today" value="{{ today }}"></label>
-    <label>Correct the date on the notice (only if it was read wrong) <input type="date" name="notice_date" value="{{ notice_date or '' }}"></label>
-    <label>Day the letter actually arrived (optional) <input type="date" name="received" value="{{ received or '' }}"></label>
-    <label><input type="checkbox" name="expedited" {% if expedited %}checked{% endif %}> Ask for a fast (expedited) decision</label>
+    {% if not samples_only %}
+    <label for="letter">Text of the notice</label>
+    <textarea id="letter" name="letter" maxlength="{{ max_chars }}" aria-describedby="letter-hint"
+              placeholder="Paste the text of the notice here">{{ letter }}</textarea>
+    <p class="hint" id="letter-hint">Up to {{ "{:,}".format(max_chars) }} characters. If the box is empty, the chosen sample is used.</p>
+    {% endif %}
+    <label for="today">Today's date</label>
+    <input type="date" id="today" name="today" value="{{ today }}">
+    <label for="notice_date">Correct the date on the notice (only if it was read wrong)</label>
+    <input type="date" id="notice_date" name="notice_date" value="{{ notice_date or '' }}">
+    <label for="received">Day the letter actually arrived (optional)</label>
+    <input type="date" id="received" name="received" value="{{ received or '' }}">
+    <label for="expedited"><input type="checkbox" id="expedited" name="expedited" {% if expedited %}checked{% endif %}> Ask for a fast (expedited) decision</label>
     <button type="submit">Read the notice</button>
   </section>
-  <div>
+  <div aria-live="polite" id="results">
   {% if result %}
     {% set ex = result.extraction %}
-    <section>
-      <h2>2. Deadline</h2>
+    <section aria-labelledby="h-deadline">
+      <h2 id="h-deadline">2. Deadline</h2>
       {% if result.deadline %}
-        <div class="big">{% if result.deadline.is_late %}Deadline passed: {% else %}File by {% endif %}{{ result.deadline.filing_deadline.strftime('%B %d, %Y') }}</div>
+        <p class="big">{% if result.deadline.is_late %}Deadline passed: {% else %}File by {% endif %}{{ result.deadline.filing_deadline.strftime('%B %d, %Y') }}</p>
         <ul>{% for s in result.summary %}<li>{{ s.text }} <span class="cite">[{{ s.citations|join(', ') }}]</span></li>{% endfor %}</ul>
-        <div class="cite">Rules version {{ result.deadline.ruleset_version }}. Based on the notice date {{ result.deadline.notice_date }} — check it against the highlighted date below.</div>
+        <p class="cite">Rules version {{ result.deadline.ruleset_version }}. Based on the notice date {{ result.deadline.notice_date }}. Check it against the highlighted date below.</p>
       {% else %}
         <p class="flag">I couldn't find the date on the notice. Enter it on the left to get the deadline.</p>
       {% endif %}
-      {% for f in result.safety_flags %}<p class="flag">⚠ {{ f }}</p>{% endfor %}
+      {% for f in result.safety_flags %}<p class="flag"><span aria-hidden="true">⚠ </span><span class="sr-only">Warning: </span>{{ f }}</p>{% endfor %}
     </section>
-    <section>
-      <h2>3. What the notice says</h2>
+    <section aria-labelledby="h-fields">
+      <h2 id="h-fields">3. What the notice says</h2>
       <table>
+        <caption class="sr-only">Values read from the notice</caption>
         {% for name in ['plan_name','member_name','notice_date','request_received_date','service_denied','stated_reason','reason_category','item_type'] %}
         {% set v = ex[name].value %}
-        <tr><td>{{ name.replace('_',' ') }}</td><td>{{ (v.value if v and v.value is defined else v) or '— not found —' }}</td></tr>
+        <tr><th scope="row">{{ name.replace('_',' ') }}</th><td>{{ (v.value if v and v.value is defined else v) or '— not found —' }}</td></tr>
         {% endfor %}
       </table>
     </section>
@@ -85,25 +73,26 @@
 </div>
 </form>
 {% if result %}
-<section>
-  <h2>4. Draft reconsideration request <span class="cite">— fill in every yellow blank; sign it yourself</span></h2>
+<section aria-labelledby="h-draft">
+  <h2 id="h-draft">4. Draft reconsideration request <span class="cite">(fill in every highlighted blank and sign it yourself)</span></h2>
   <pre>{{ draft_html }}</pre>
   {% if result.draft.unsupported %}
   <p class="flag">Removed because they couldn't be checked against a source:</p>
   <ul>{% for u in result.draft.unsupported %}<li class="cite">{{ u }}</li>{% endfor %}</ul>
   {% endif %}
 </section>
-<section>
-  <h2>5. Where each sentence comes from</h2>
+<section aria-labelledby="h-sources">
+  <h2 id="h-sources">5. Where each sentence comes from</h2>
   <table>
+  <caption class="sr-only">Sources cited in the draft</caption>
   {% for h in result.passages %}
-    <tr><td>{{ h.passage.id }}<br><span class="cite">{{ h.passage.citation }}</span></td>
-        <td>{{ h.passage.text }} <br><a class="cite" href="{{ h.passage.source_url }}">source</a> <span class="cite">(paraphrased, read {{ h.passage.retrieved }})</span></td></tr>
+    <tr><th scope="row">{{ h.passage.id }}<br><span class="cite">{{ h.passage.citation }}</span></th>
+        <td>{{ h.passage.text }} <br><a class="cite" href="{{ h.passage.source_url }}" rel="noopener noreferrer">Source for {{ h.passage.id }}</a> <span class="cite">(paraphrased, read {{ h.passage.retrieved }})</span></td></tr>
   {% endfor %}
   </table>
 </section>
-<section>
-  <h2>6. Where each value came from in the notice</h2>
+<section aria-labelledby="h-evidence">
+  <h2 id="h-evidence">6. Where each value came from in the notice</h2>
   <pre>{{ marked }}</pre>
 </section>
 {% endif %}
