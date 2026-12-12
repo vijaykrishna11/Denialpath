@@ -13,6 +13,9 @@ reconsideration request (the first-level appeal). It does four things:
 
 It deliberately does **not** predict whether an appeal will succeed.
 
+**Live demo:** https://denialpath-demo.onrender.com/ (synthetic sample letters only). It runs on Render's
+free plan, so after 15 minutes without visitors the first page can take about a minute to load.
+
 > **Status: portfolio MVP, tested only on synthetic letters.** This is not legal advice. No patient
 > advocate or counselor has reviewed it, and it hasn't been tried on real denial notices. It should not be
 > described as useful to the public until that review happens.
@@ -48,7 +51,8 @@ docker run --rm -p 8000:8000 denialpath   # http://127.0.0.1:8000
 The image is meant for a public demo, so it accepts only the bundled synthetic letters
 (`DENIALPATH_SAMPLES_ONLY=1`): there's no box to paste a letter into, and the server ignores pasted text.
 It runs as a non-root user, needs no API key or other secret, and reports health at `/healthz`.
-`render.yaml` describes a free Render web service with auto-deploy off. **It has not been deployed.**
+`render.yaml` describes the free Render web service that hosts the live demo above. Auto-deploy is off,
+so a push to `main` goes live only after a manual deploy in the Render dashboard.
 
 ### Web app safeguards
 
@@ -261,7 +265,7 @@ src/denialpath/
   web/          FastAPI demo (templates, static CSS/JS, safeguards)
   pipeline.py   end to end
   cli.py
-Dockerfile, render.yaml   samples-only demo image and an undeployed host config
+Dockerfile, render.yaml   samples-only demo image and the Render config for the live demo
 scripts/make_letters.py   synthetic letter generator (seeded)
 data/letters/             generated splits
 data/eval/relevance.yaml  retrieval judgments
