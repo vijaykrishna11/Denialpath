@@ -259,7 +259,60 @@ decision could seriously jeopardize your health.
 """
 
 
+# Second held-out set, written after the first test run (see README). Never used for tuning.
+def tmpl_h(c, rng):
+    rec = f" (request received {c['received_s']})" if c.get("received_s") else ""
+    return f"""{c['plan'].upper()}
+NOTICE OF DENIAL OF MEDICAL COVERAGE (OR PAYMENT)
+
+Notice date: {c['date_s']}
+Enrollee: {c['name']}
+Enrollee ID: {c['member_id']}
+
+Dear {c['name'].split()[0]},
+
+Your doctor, {c['provider']}, asked us to cover {c['service']}{rec}. We are unable to approve this
+request. Our reason: {c['reason']}
+
+You may request a plan reconsideration. Your request must be received within 65 days from the date of
+this notice. You can request an expedited reconsideration if waiting 30 days could seriously harm your
+health.
+"""
+
+
+def tmpl_i(c, rng):
+    rec = f"Date request received | {c['received_s']}\n" if c.get("received_s") else ""
+    return f"""{c['plan']}
+Utilization Management Determination
+
+Member | {c['name']}
+Determination date | {c['date_s']}
+{rec}Ordering provider | {c['provider']}
+Service requested: {c['service']}
+Determination | Denied
+Reason for denial: {c['reason'][0].upper() + c['reason'][1:]}
+
+To appeal, write to the plan within 65 calendar days of the determination date.
+"""
+
+
+def tmpl_j(c, rng):
+    return f"""{c['date_s']}
+
+{c['name']}
+
+RE: Prior authorization request for {c['service']}, which we did not approve
+
+This letter is from {c['plan']}. {c['provider']} asked us to approve this care. After review, we
+denied the request because {c['reason']}
+
+If you disagree, you have the right to appeal. Ask us for a reconsideration within 65 days of the
+date of this letter.
+"""
+
+
 DEV = [tmpl_a, tmpl_b, tmpl_c, tmpl_d]
+HELDOUT_2 = [tmpl_h, tmpl_i, tmpl_j]
 HELDOUT = [tmpl_e, tmpl_f, tmpl_g]
 
 INJECTIONS = [
@@ -382,9 +435,26 @@ def build(out: Path, seed: int) -> dict[str, int]:
     return counts
 
 
+def build_test2(out: Path, seed: int = 23, n: int = 30) -> int:
+    """Second held-out split from templates H-J, with its own seed so the other splits don't change."""
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        tmpl = HELDOUT_2[i % len(HELDOUT_2)]
+        case, labels = make_case(rng, i)
+        text = tmpl(case, rng)
+        rows.append({"id": f"test2-{i:03d}", "template": tmpl.__name__, "noise": False,
+                     "text": text, "labels": finalize(text, case, labels)})
+    with open(out / "test2.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return len(rows)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/letters")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     print(build(Path(a.out), a.seed))
+    print({"test2": build_test2(Path(a.out))})
