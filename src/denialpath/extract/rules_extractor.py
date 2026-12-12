@@ -11,6 +11,7 @@ from typing import Optional
 
 from denialpath.extract.classify import classify_reason
 from denialpath.extract.dates import find_dates
+from denialpath.extract.fields import Pair, best_pairs
 from denialpath.extract.safety import neutralize
 from denialpath.models import DenialExtraction, Evidence, Extracted, ItemType
 
@@ -36,6 +37,8 @@ SERVICE_PATTERNS = [
     r"medical coverage you or your doctor asked for\s*:",
     r"prior authorization request for",
     r"asked us to approve",
+    r"authorization (?:was )?denied for",
+    r"asked [A-Z][^\n.]{0,60}? to (?:cover|approve)",
     r"sent us for",
     r"request (?:from [^\n]{0,60}? )?for",
 ]
@@ -47,8 +50,10 @@ REASON_PATTERNS = [
     r"reason for (?:denial|our decision|the denial)\s*:",
     r"why we (?:said no|denied (?:this|your) request)\s*:",
     r"rationale\s*:", r"explanation\s*:", r"^\s*reason\s*:",
-    r"we denied this request because", r"this request because", r"because",
+    r"we denied this request because", r"this request because",
+    r"the reason (?:is|was)(?: that)?", r"here is why\s*:", r"our reason\s*:", r"because",
 ]
+RECEIVED_CONTEXT = re.compile(r"\b(?:received|submitted|got|sent us|requested on|request date)\b", re.I)
 _CAPWORD = r"[A-Z][A-Za-z'&\-]*"
 PLAN_RE = re.compile(
     r"(?<![A-Za-z])((?:" + _CAPWORD + r"[ \t]+){0,5}(?:Advantage|Medicare|Senior|Health|ADVANTAGE|MEDICARE|SENIOR|HEALTH)"
@@ -126,8 +131,11 @@ def extract_notice_date(text: str) -> Extracted:
     if hit:
         d, s, e = hit
         return Extracted(value=d.isoformat(), evidence=_ev(text, s, e), confidence=0.9)
-    # Fall back to the first date in the letter (letterhead date).
+    # Fall back to the first date that is not about when the request arrived (letterhead date).
     for d, s, e in find_dates(text):
+        line_start = text.rfind("\n", 0, s) + 1
+        if RECEIVED_CONTEXT.search(text[max(line_start, s - 80):s]):
+            continue
         return Extracted(value=d.isoformat(), evidence=_ev(text, s, e), confidence=0.6)
     return Extracted()
 
@@ -137,7 +145,16 @@ def extract_received_date(text: str) -> Extracted:
     if hit:
         d, s, e = hit
         return Extracted(value=d.isoformat(), evidence=_ev(text, s, e), confidence=0.8)
+    # "On January 14, 2026, Dr. Lee asked us to cover ..." dates the request, not the notice.
+    for m in re.finditer(r"\bon\s+", text, re.I):
+        for d, s, e in find_dates(text, m.end(), min(len(text), m.end() + 25)):
+            if s == m.end() and REQUEST_VERB.match(text, e):
+                return Extracted(value=d.isoformat(), evidence=_ev(text, s, e), confidence=0.7)
+            break
     return Extracted()
+
+
+REQUEST_VERB = re.compile(r",?\s+(?:Dr\.|[^.\n]){0,80}?\b(?:asked|requested|submitted|sent us)\b")
 
 
 def extract_member(text: str) -> Extracted:
@@ -188,6 +205,47 @@ def extract_provider(text: str) -> Extracted:
     return Extracted()
 
 
+HONORIFIC = re.compile(r"(?:Mr|Mrs|Ms|Mx|Miss)\.?\s+")
+
+
+def _from_pair(field: str, p: Pair, text: str) -> Optional[Extracted]:
+    """Read one field from a label-value pair, or None when the value does not look right."""
+    s, e = p.start, p.end
+    if field in ("notice_date", "request_received_date"):
+        for d, ds, de in find_dates(text, s, e):
+            return Extracted(value=d.isoformat(), evidence=_ev(text, ds, de), confidence=0.9)
+        return None
+    if field == "member_name":
+        h = HONORIFIC.match(text, s)
+        pm = PERSON_RE.match(text, h.end() if h else s)
+        if not pm or re.match(r"(?:Dr|Member|Services|Health|Plan|Prior|Medicare)\b", pm.group(1)):
+            return None
+        rest = text[pm.end(1):e].strip()
+        if rest and not re.match(r"[(,;|]|ID\b|#", rest):
+            return None
+        return Extracted(value=pm.group(1), evidence=_ev(text, pm.start(1), pm.end(1)), confidence=0.9)
+    if field == "requesting_provider":
+        pm = PROVIDER_RE.search(text, s, e)
+        if pm:
+            return Extracted(value=pm.group(0), evidence=_ev(text, pm.start(), pm.end()), confidence=0.85)
+        return None
+    if field == "service_denied":
+        val = text[s:e]
+        cut = re.search(r"\.\s*$" + CLAUSE_END, val)
+        if cut:
+            e = s + cut.start()
+        s, e = _clean_span(text, s, e)
+        if e - s < 3 or re.fullmatch(r"(?i)(?:denied|not approved|approved|n/?a)", text[s:e]):
+            return None
+        return Extracted(value=text[s:e], evidence=_ev(text, s, e), confidence=0.85)
+    if field == "stated_reason":
+        s, e = _clean_span(text, s, _sentence_end(text, s))
+        if e - s < 8:
+            return None
+        return Extracted(value=text[s:e], evidence=_ev(text, s, e), confidence=0.85)
+    return None
+
+
 def infer_item_type(text: str, service: Extracted) -> Extracted:
     hay = service.value or ""
     m = re.search(r"part b drug", hay, re.I) or (re.search(r"part b drug", text, re.I) if not hay else None)
@@ -204,12 +262,17 @@ def extract(text: str) -> DenialExtraction:
     clean, flags = neutralize(text)
     out = DenialExtraction(extractor="rules")
     out.plan_name = extract_plan(clean)
-    out.notice_date = extract_notice_date(clean)
-    out.request_received_date = extract_received_date(clean)
-    out.member_name = extract_member(clean)
-    out.service_denied = extract_service(clean)
-    out.stated_reason = extract_reason(clean)
-    out.requesting_provider = extract_provider(clean)
+    # Labeled lines first ("Enrollee | Pat Lee", "Denial reason: ..."), whatever the layout;
+    # sentence patterns only when no labeled line gives a usable value.
+    found = best_pairs(clean)
+    fallbacks = {
+        "notice_date": extract_notice_date, "request_received_date": extract_received_date,
+        "member_name": extract_member, "service_denied": extract_service,
+        "stated_reason": extract_reason, "requesting_provider": extract_provider,
+    }
+    for field, fallback in fallbacks.items():
+        hit = _from_pair(field, found[field], clean) if field in found else None
+        setattr(out, field, hit or fallback(clean))
     out.item_type = infer_item_type(clean, out.service_denied)
     cat, conf = classify_reason(out.stated_reason.value or "")
     out.reason_category = Extracted(value=cat.value, evidence=out.stated_reason.evidence, confidence=conf)
