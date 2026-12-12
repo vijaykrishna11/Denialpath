@@ -172,9 +172,9 @@ def parse_date(value: Optional[str], what: str) -> Optional[date]:
     try:
         d = date.fromisoformat(value)
     except ValueError:
-        raise InputError(f"The {what} isn't a date I can read. Please use the date picker or YYYY-MM-DD.")
+        raise InputError(f"{what[:1].upper()}{what[1:]} isn't a date I can read. Please use the date picker or YYYY-MM-DD.")
     if not 2000 <= d.year <= 2100:
-        raise InputError(f"The {what} should be between the years 2000 and 2100.")
+        raise InputError(f"{what[:1].upper()}{what[1:]} should be between the years 2000 and 2100.")
     return d
 
 
@@ -249,9 +249,9 @@ def analyze(
             "today": today or date.today().isoformat()}
     try:
         text = choose_letter(letter, sample_id)
-        t = parse_date(today, "today's date") or date.today()
-        nd = parse_date(notice_date, "corrected notice date")
-        rd = parse_date(received, "date the letter arrived")
+        t = parse_date(today, "the date you entered for today") or date.today()
+        nd = parse_date(notice_date, "the corrected notice date")
+        rd = parse_date(received, "the date the letter arrived")
     except InputError as e:
         log.info("input rejected status=%s reason=%s", e.status, e.message)
         return page(request, status=e.status, error=e.message, **form)
@@ -283,9 +283,9 @@ class AnalyzeRequest(BaseModel):
 def api(payload: AnalyzeRequest):
     try:
         text = choose_letter(payload.letter, payload.sample_id)
-        t = parse_date(payload.today, "today's date") or date.today()
-        nd = parse_date(payload.notice_date, "corrected notice date")
-        rd = parse_date(payload.received, "date the letter arrived")
+        t = parse_date(payload.today, "the date you entered for today") or date.today()
+        nd = parse_date(payload.notice_date, "the corrected notice date")
+        rd = parse_date(payload.received, "the date the letter arrived")
     except InputError as e:
         return JSONResponse({"error": e.message}, status_code=e.status)
     try:
