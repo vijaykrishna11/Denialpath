@@ -7,6 +7,8 @@ Settings (environment variables):
   DENIALPATH_MAX_CHARS     longest letter accepted, in characters (default 50000)
   DENIALPATH_SAMPLES_ONLY  "1" to accept only the bundled synthetic letters, for a public demo
   DENIALPATH_LOG_LEVEL     logging level (default INFO)
+  DENIALPATH_RATE_LIMIT    letters one client may submit per minute (default 30; 0 turns it off)
+  DENIALPATH_TRUST_PROXY   "1" to take the client address from X-Forwarded-For (behind a host's proxy)
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import os
 import re
 import time
 import uuid
+from collections import defaultdict, deque
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -42,6 +45,9 @@ MAX_CHARS = int(os.environ.get("DENIALPATH_MAX_CHARS", "50000"))
 # Form encoding can triple a character's size; anything far past that is refused before it is read.
 MAX_BODY_BYTES = MAX_CHARS * 4 + 4096
 SAMPLES_ONLY = os.environ.get("DENIALPATH_SAMPLES_ONLY", "") in ("1", "true", "yes")
+RATE_LIMIT = int(os.environ.get("DENIALPATH_RATE_LIMIT", "30"))
+TRUST_PROXY = os.environ.get("DENIALPATH_TRUST_PROXY", "") in ("1", "true", "yes")
+_recent: dict[str, deque] = defaultdict(deque)
 
 log = logging.getLogger("denialpath.web")
 logging.basicConfig(level=os.environ.get("DENIALPATH_LOG_LEVEL", "INFO"),
@@ -78,6 +84,9 @@ async def guard_and_log(request: Request, call_next):
     length = request.headers.get("content-length")
     if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
         response = _too_large(request)
+    elif request.method == "POST" and _over_rate(request):
+        response = _plain(request, "Too many letters in a short time. Please wait a minute and try again.", 429)
+        response.headers["Retry-After"] = "60"
     else:
         try:
             response = await call_next(request)
@@ -92,11 +101,37 @@ async def guard_and_log(request: Request, call_next):
     return response
 
 
-def _too_large(request: Request):
-    msg = f"That letter is too long. The limit is {MAX_CHARS:,} characters."
+def _client(request: Request) -> str:
+    if TRUST_PROXY and request.headers.get("x-forwarded-for"):
+        return request.headers["x-forwarded-for"].split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _over_rate(request: Request) -> bool:
+    """A sliding one-minute window per client, kept in memory (one process, demo scale)."""
+    if RATE_LIMIT <= 0:
+        return False
+    now, q = time.monotonic(), _recent[_client(request)]
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= RATE_LIMIT:
+        return True
+    q.append(now)
+    if len(_recent) > 10_000:  # forget idle clients so memory stays bounded
+        for k in [k for k, v in _recent.items() if not v or now - v[-1] > 60]:
+            del _recent[k]
+    return False
+
+
+def _plain(request: Request, msg: str, status: int):
     if request.url.path.startswith("/api/"):
-        return JSONResponse({"error": msg}, status_code=413)
-    return HTMLResponse(f"<!doctype html><title>Too long</title><p>{html.escape(msg)}</p>", status_code=413)
+        return JSONResponse({"error": msg}, status_code=status)
+    return HTMLResponse(f"<!doctype html><html lang=\"en\"><title>DenialPath</title><p>{html.escape(msg)}</p>"
+                        '<p><a href="/">Back to the demo</a></p></html>', status_code=status)
+
+
+def _too_large(request: Request):
+    return _plain(request, f"That letter is too long. The limit is {MAX_CHARS:,} characters.", 413)
 
 
 @lru_cache(maxsize=1)

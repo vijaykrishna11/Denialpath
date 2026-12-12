@@ -137,3 +137,12 @@ def test_logs_never_contain_letter_text(caplog):
 def test_validation_errors_do_not_echo_input():
     r = client.post("/api/analyze", json={"letter": ["UNIQUE-MARKER-5678"]})
     assert r.status_code == 422 and "UNIQUE-MARKER-5678" not in r.text
+
+
+def test_rate_limit_per_client(monkeypatch):
+    monkeypatch.setattr(webapp, "RATE_LIMIT", 2)
+    webapp._recent.clear()
+    codes = [client.post("/", data={"letter": "", "today": "2026-02-01"}).status_code for _ in range(3)]
+    assert codes[:2] == [400, 400] and codes[2] == 429
+    assert client.get("/").status_code == 200  # reading the page isn't limited
+    webapp._recent.clear()
