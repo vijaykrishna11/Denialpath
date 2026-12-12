@@ -229,15 +229,15 @@ def build_summary(dl: Optional[DeadlineResult], ex: DenialExtraction) -> list[Dr
                  "why it is late; the plan may accept it for good cause.",
             citations=["RULE:MA-RECON-FILING", "RULE:MA-RECON-GOOD-CAUSE", "MA-RECON-LATE"]))
     else:
-        left = f" ({dl.days_left} days from today)" if dl.days_left is not None else ""
+        left = f", {dl.days_left} days from today" if dl.days_left is not None else ""
         out.append(DraftSentence(
-            text=f"File by {_d(dl.filing_deadline)}{left}. That is 60 days after the notice is presumed received on "
+            text=f"File your reconsideration request with the plan by {_d(dl.filing_deadline)}{left}. That is 60 days after the notice is presumed received on "
                  f"{_d(dl.presumed_receipt_date)}, 5 days after the date on the notice.",
             citations=["RULE:MA-RECON-FILING", "MA-RECON-DEADLINE", "CMS-PARTC-RECON"]))
     if dl.expedited_available:
         out.append(DraftSentence(
             text="You or any physician can ask for an expedited (fast) decision if the standard timeframe could "
-                 f"seriously jeopardize your life or health. The plan then has {dl.plan_decision_expedited} to decide.",
+                 f"seriously jeopardize your life or health. The plan must then decide within {dl.plan_decision_expedited}.",
             citations=["RULE:MA-RECON-EXPEDITED", "RULE:MA-RECON-TIMEFRAMES", "MA-EXPEDITED"]))
     else:
         out.append(DraftSentence(

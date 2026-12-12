@@ -19,10 +19,12 @@ def run(
     extractor: Optional[str] = None,
     expedited: bool = False,
     actual_receipt_date: Optional[date] = None,
+    notice_date: Optional[date] = None,
     k: int = 8,
 ) -> PipelineResult:
+    """notice_date overrides the extracted date, for when the person corrects it."""
     ex = extract(letter, extractor)
-    notice = ex.get_date("notice_date")
+    notice = notice_date or ex.get_date("notice_date")
     dl = None
     if notice is not None:
         item = ex.item_type.value or ItemType.service
@@ -36,7 +38,13 @@ def run(
     passages = search(ex, k=k)
     draft = build_draft(ex, dl, passages, expedited=expedited)
     draft, _ = verify_draft(draft, letter=letter, ex=ex, dl=dl)
-    summary = [x for x in build_summary(dl, ex)
-               if check_sentence(x, letter=letter, ex=ex, dl=dl).ok]
+    # Summary lines come straight from the rules engine, so a failed check is shown as a warning
+    # rather than hiding the line: dropping the deadline would be worse than flagging it.
+    summary = build_summary(dl, ex)
+    flags = list(ex.warnings)
+    for x in summary:
+        c = check_sentence(x, letter=letter, ex=ex, dl=dl)
+        if not c.ok:
+            flags.append(f"Could not fully check this line against its sources: {x.text} ({'; '.join(c.problems)})")
     return PipelineResult(extraction=ex, deadline=dl, passages=passages, draft=draft,
-                          summary=summary, safety_flags=list(ex.warnings))
+                          summary=summary, safety_flags=flags)

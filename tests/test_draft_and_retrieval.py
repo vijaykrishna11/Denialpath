@@ -84,3 +84,11 @@ def test_verifier_rejects_a_misquote_of_the_letter():
 def test_verifier_flags_a_sentence_that_drifts_from_its_source():
     c = _check("Insurers routinely deny claims to save money and most denials are overturned.", ["SNF-LEVEL"])
     assert any(p.startswith("overlap") for p in c.problems)
+
+
+def test_summary_always_states_the_deadline_and_passes_the_verifier():
+    # Regression: the clause-level overlap check silently dropped the deadline line.
+    for today in (date(2026, 2, 11), date(2026, 3, 1), date(2026, 9, 1)):
+        r = run(SNF_LETTER, today=today, expedited=True)
+        assert any("April 16, 2026" in s.text for s in r.summary)
+        assert not any(f.startswith("Could not fully check") for f in r.safety_flags), r.safety_flags
