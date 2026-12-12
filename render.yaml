@@ -7,8 +7,10 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /healthz
-    autoDeploy: false
+    # Deploy by hand from the dashboard; pushes to main don't go live on their own.
+    autoDeployTrigger: "off"
     envVars:
       - key: DENIALPATH_RATE_LIMIT
         value: "20"
