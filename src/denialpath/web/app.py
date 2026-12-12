@@ -1,30 +1,107 @@
-"""Local demo: uvicorn denialpath.web.app:app --reload  (then open http://127.0.0.1:8000)
+"""Demo web app: uvicorn denialpath.web.app:app  (then open http://127.0.0.1:8000)
 
-Runs entirely on this machine with the rules extractor. Nothing is stored or sent anywhere.
+Runs entirely on the machine it is started on, with the rules extractor unless DENIALPATH_EXTRACTOR
+says otherwise. Nothing is stored. Logs carry sizes, timings and outcomes, never letter text.
+
+Settings (environment variables):
+  DENIALPATH_MAX_CHARS     longest letter accepted, in characters (default 50000)
+  DENIALPATH_SAMPLES_ONLY  "1" to accept only the bundled synthetic letters, for a public demo
+  DENIALPATH_LOG_LEVEL     logging level (default INFO)
 """
 from __future__ import annotations
 
 import html
 import json
+import logging
+import os
+import re
+import time
+import uuid
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, Form, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from denialpath.pipeline import run
+from denialpath.rules.engine import load_ruleset
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent.parent
+LETTERS = Path(os.environ.get("DENIALPATH_SAMPLES_DIR", ROOT / "data" / "letters"))
+
+MAX_CHARS = int(os.environ.get("DENIALPATH_MAX_CHARS", "50000"))
+# Form encoding can triple a character's size; anything far past that is refused before it is read.
+MAX_BODY_BYTES = MAX_CHARS * 4 + 4096
+SAMPLES_ONLY = os.environ.get("DENIALPATH_SAMPLES_ONLY", "") in ("1", "true", "yes")
+
+log = logging.getLogger("denialpath.web")
+logging.basicConfig(level=os.environ.get("DENIALPATH_LOG_LEVEL", "INFO"),
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-app = FastAPI(title="DenialPath (local demo)")
+app = FastAPI(title="DenialPath (demo)", docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
+
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; "
+       "frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CSP,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cache-Control": "no-store",
+}
 
 
+class InputError(Exception):
+    """A problem with what the person sent, shown back to them in plain words."""
+
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.message, self.status = message, status
+
+
+@app.middleware("http")
+async def guard_and_log(request: Request, call_next):
+    rid = uuid.uuid4().hex[:12]
+    start = time.perf_counter()
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        response = _too_large(request)
+    else:
+        try:
+            response = await call_next(request)
+        except Exception as exc:  # last resort; route handlers catch their own errors first
+            log.exception("unhandled error rid=%s path=%s type=%s", rid, request.url.path, type(exc).__name__)
+            response = HTMLResponse("Something went wrong on our side. Please try again.", status_code=500)
+    for k, v in SECURITY_HEADERS.items():
+        response.headers.setdefault(k, v)
+    response.headers["X-Request-ID"] = rid
+    log.info("request rid=%s method=%s path=%s status=%s ms=%.1f bytes_in=%s", rid, request.method,
+             request.url.path, response.status_code, (time.perf_counter() - start) * 1000, length or 0)
+    return response
+
+
+def _too_large(request: Request):
+    msg = f"That letter is too long. The limit is {MAX_CHARS:,} characters."
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": msg}, status_code=413)
+    return HTMLResponse(f"<!doctype html><title>Too long</title><p>{html.escape(msg)}</p>", status_code=413)
+
+
+@lru_cache(maxsize=1)
 def samples() -> list[dict]:
-    path = ROOT / "data" / "letters" / "dev.jsonl"
+    path = LETTERS / "dev.jsonl"
     if not path.exists():
         return []
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
@@ -33,6 +110,36 @@ def samples() -> list[dict]:
         pick.setdefault(r["labels"]["reason_category"], r)
     return [{"id": r["id"], "label": f"{r['labels']['reason_category'].replace('_', ' ')} ({r['id']})", "text": r["text"]}
             for r in pick.values()]
+
+
+def sample_text(sample_id: str) -> Optional[str]:
+    return next((s["text"] for s in samples() if s["id"] == sample_id), None)
+
+
+def parse_date(value: Optional[str], what: str) -> Optional[date]:
+    if not value:
+        return None
+    try:
+        d = date.fromisoformat(value)
+    except ValueError:
+        raise InputError(f"The {what} isn't a date I can read. Please use the date picker or YYYY-MM-DD.")
+    if not 2000 <= d.year <= 2100:
+        raise InputError(f"The {what} should be between the years 2000 and 2100.")
+    return d
+
+
+def choose_letter(letter: str, sample_id: str) -> str:
+    if SAMPLES_ONLY or (sample_id and not letter.strip()):
+        text = sample_text(sample_id)
+        if text is None:
+            raise InputError("Please choose one of the sample letters." if SAMPLES_ONLY
+                             else "That sample letter doesn't exist.")
+        return text
+    if not letter.strip():
+        raise InputError("Please paste the text of the notice, or choose a sample letter.")
+    if len(letter) > MAX_CHARS:
+        raise InputError(f"That letter is too long. The limit is {MAX_CHARS:,} characters.", status=413)
+    return letter
 
 
 def highlight(letter: str, ex) -> Markup:
@@ -47,8 +154,10 @@ def highlight(letter: str, ex) -> Markup:
     for s, e, name in spans:
         if s < pos:
             continue
+        label = name.replace("_", " ")
         out.append(html.escape(letter[pos:s]))
-        out.append(f'<mark title="{name}" class="f-{name}">{html.escape(letter[s:e])}</mark>')
+        out.append(f'<mark title="{label}" class="f-{name}">{html.escape(letter[s:e])}'
+                   f'<span class="sr-only"> ({label})</span></mark>')
         pos = e
     out.append(html.escape(letter[pos:]))
     return Markup("".join(out))
@@ -56,38 +165,96 @@ def highlight(letter: str, ex) -> Markup:
 
 def blanks(text: str) -> Markup:
     esc = html.escape(text)
-    import re
     return Markup(re.sub(r"\[\[BLANK: ([^\]]*)\]\]", r'<span class="blank">[\1]</span>', esc))
+
+
+def page(request: Request, status: int = 200, **ctx) -> HTMLResponse:
+    base = {"samples": samples(), "samples_only": SAMPLES_ONLY, "max_chars": MAX_CHARS, "result": None,
+            "letter": "", "sample_id": "", "today": date.today().isoformat(), "error": None}
+    return templates.TemplateResponse(request, "index.html", {**base, **ctx}, status_code=status)
 
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"samples": samples(), "result": None,
-                                                               "letter": "", "today": date.today().isoformat()})
+    return page(request)
+
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok", "ruleset": load_ruleset()["version"], "samples_only": SAMPLES_ONLY}
 
 
 @app.post("/", response_class=HTMLResponse)
 def analyze(
     request: Request,
-    letter: str = Form(...),
+    letter: str = Form(""),
+    sample_id: str = Form(""),
     today: str = Form(""),
     notice_date: str = Form(""),
     received: str = Form(""),
     expedited: Optional[str] = Form(None),
 ):
-    t = date.fromisoformat(today) if today else date.today()
-    r = run(letter, today=t, expedited=bool(expedited),
-            notice_date=date.fromisoformat(notice_date) if notice_date else None,
-            actual_receipt_date=date.fromisoformat(received) if received else None)
-    return templates.TemplateResponse(request, "index.html", {
-        "samples": samples(), "result": r, "letter": letter, "today": t.isoformat(),
-        "notice_date": notice_date, "received": received, "expedited": bool(expedited),
-        "marked": highlight(letter, r.extraction), "draft_html": blanks(r.draft.text) if r.draft else "",
-    })
+    form = {"letter": "" if SAMPLES_ONLY else letter[:MAX_CHARS], "sample_id": sample_id,
+            "notice_date": notice_date, "received": received, "expedited": bool(expedited),
+            "today": today or date.today().isoformat()}
+    try:
+        text = choose_letter(letter, sample_id)
+        t = parse_date(today, "today's date") or date.today()
+        nd = parse_date(notice_date, "corrected notice date")
+        rd = parse_date(received, "date the letter arrived")
+    except InputError as e:
+        log.info("input rejected status=%s reason=%s", e.status, e.message)
+        return page(request, status=e.status, error=e.message, **form)
+    started = time.perf_counter()
+    try:
+        r = run(text, today=t, expedited=bool(expedited), notice_date=nd, actual_receipt_date=rd)
+    except Exception as exc:
+        log.exception("pipeline failed type=%s chars=%d", type(exc).__name__, len(text))
+        return page(request, status=500, error="Something went wrong reading this letter. Nothing was saved. "
+                                                "Please check the dates and try again.", **form)
+    log.info("analyzed chars=%d ms=%.1f extractor=%s deadline=%s flags=%d", len(text),
+             (time.perf_counter() - started) * 1000, r.extraction.extractor, bool(r.deadline), len(r.safety_flags))
+    return page(request, result=r, marked=highlight(text, r.extraction),
+                draft_html=blanks(r.draft.text) if r.draft else "",
+                **{**form, "letter": "" if SAMPLES_ONLY else text, "today": t.isoformat()})
+
+
+class AnalyzeRequest(BaseModel):
+    letter: str = ""
+    sample_id: str = ""
+    today: Optional[str] = None
+    notice_date: Optional[str] = None
+    received: Optional[str] = None
+    expedited: bool = False
 
 
 @app.post("/api/analyze")
-def api(payload: dict):
-    t = date.fromisoformat(payload["today"]) if payload.get("today") else date.today()
-    r = run(payload["letter"], today=t, expedited=bool(payload.get("expedited")))
+def api(payload: AnalyzeRequest):
+    try:
+        text = choose_letter(payload.letter, payload.sample_id)
+        t = parse_date(payload.today, "today's date") or date.today()
+        nd = parse_date(payload.notice_date, "corrected notice date")
+        rd = parse_date(payload.received, "date the letter arrived")
+    except InputError as e:
+        return JSONResponse({"error": e.message}, status_code=e.status)
+    try:
+        r = run(text, today=t, expedited=payload.expedited, notice_date=nd, actual_receipt_date=rd)
+    except Exception as exc:
+        log.exception("pipeline failed type=%s chars=%d", type(exc).__name__, len(text))
+        return JSONResponse({"error": "Something went wrong reading this letter."}, status_code=500)
     return JSONResponse(json.loads(r.model_dump_json()))
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_request(request: Request, exc: RequestValidationError):
+    # Don't echo the submitted values back: they may be a letter.
+    fields = sorted({".".join(str(p) for p in e.get("loc", [])[1:]) for e in exc.errors()})
+    return JSONResponse({"error": "The request was not in the expected form.", "fields": fields}, status_code=422)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+    return HTMLResponse(f"<!doctype html><title>{exc.status_code}</title><p>{html.escape(str(exc.detail))}</p>"
+                        '<p><a href="/">Back to the demo</a></p>', status_code=exc.status_code)

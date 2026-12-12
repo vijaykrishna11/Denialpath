@@ -1,0 +1,30 @@
+:root { --ink:#1d2430; --muted:#4d5666; --line:#cfd5de; --bg:#f7f8fa; --accent:#1a52a6; --warn:#8a4e00; --focus:#ffbf47; }
+* { box-sizing:border-box; }
+body { font:16px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--bg); margin:0; }
+header, main { max-width:1100px; margin:0 auto; padding:16px 20px; }
+header h1 { margin:0 0 4px; font-size:1.4rem; }
+.skip { position:absolute; left:-9999px; top:0; background:#fff; padding:8px 12px; z-index:10; }
+.skip:focus { left:8px; top:8px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.notice { background:#fff4e0; border:1px solid #e0bf86; padding:10px 14px; border-radius:6px; color:#4a3000; font-size:.9rem; }
+.error { background:#fdecea; border:1px solid #e3a49c; color:#6b1a10; padding:10px 14px; border-radius:6px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media (max-width:860px){ .grid { grid-template-columns:1fr; } }
+section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+h2 { font-size:1.05rem; margin:0 0 10px; }
+textarea { width:100%; min-height:300px; font:13px/1.4 ui-monospace, monospace; }
+label { display:block; font-size:.9rem; color:var(--muted); margin-top:10px; }
+.hint { font-size:.8rem; color:var(--muted); margin:2px 0 0; }
+input, select, textarea, button { font:inherit; }
+button { margin-top:12px; background:var(--accent); color:#fff; border:0; padding:8px 16px; border-radius:6px; cursor:pointer; }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+pre { white-space:pre-wrap; font:13px/1.45 ui-monospace, monospace; margin:0; }
+mark { background:#dbe7ff; color:inherit; padding:0 1px; border-radius:2px; }
+.blank { background:#fff1c2; border-bottom:1px dashed var(--warn); }
+table { border-collapse:collapse; width:100%; font-size:.9rem; }
+th, td { border-top:1px solid var(--line); padding:5px 6px; vertical-align:top; text-align:left; }
+th { color:var(--muted); font-weight:normal; width:38%; }
+.cite { color:var(--muted); font-size:.8rem; }
+.flag { color:var(--warn); font-size:.9rem; }
+.big { font-size:1.25rem; font-weight:600; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; } }

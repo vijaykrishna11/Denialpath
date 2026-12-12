@@ -37,3 +37,103 @@ def test_letter_text_is_escaped():
 def test_json_api():
     r = client.post("/api/analyze", json={"letter": LETTER, "today": "2026-02-01"})
     assert r.json()["deadline"]["filing_deadline"] == "2026-03-31"
+
+
+# ---------------------------------------------------------------- hardening
+import logging
+
+import denialpath.web.app as webapp
+
+
+def test_healthz():
+    r = client.get("/healthz")
+    assert r.status_code == 200 and r.json()["status"] == "ok" and r.json()["ruleset"]
+
+
+def test_security_headers_and_request_id():
+    r = client.get("/")
+    assert "script-src 'self'" in r.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cache-control"] == "no-store"
+    assert len(r.headers["x-request-id"]) == 12
+
+
+def test_page_has_no_inline_script_or_style():
+    # The CSP forbids inline code, so the page must not rely on any.
+    text = client.get("/").text
+    assert "<script>" not in text and "<style" not in text and "onchange=" not in text
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/app.css").status_code == 200
+
+
+def test_accessibility_basics():
+    text = client.get("/").text
+    assert '<html lang="en">' in text
+    assert 'href="#main"' in text and 'id="main"' in text
+    for field in ("sample_id", "letter", "today", "notice_date", "received", "expedited"):
+        assert f'for="{field}"' in text and f'id="{field}"' in text
+    assert 'aria-live="polite"' in text
+
+
+def test_too_long_letter_is_refused_with_a_message():
+    r = client.post("/", data={"letter": "x" * (webapp.MAX_CHARS + 1)})
+    assert r.status_code == 413 and "too long" in r.text
+    r = client.post("/api/analyze", json={"letter": "x" * (webapp.MAX_CHARS + 1)})
+    assert r.status_code == 413 and "too long" in r.json()["error"]
+
+
+def test_huge_body_is_refused_before_it_is_read():
+    r = client.post("/", content=b"letter=" + b"x" * (webapp.MAX_BODY_BYTES + 10),
+                    headers={"content-type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 413
+
+
+def test_bad_dates_are_explained_not_crashed():
+    r = client.post("/", data={"letter": LETTER, "today": "2026-02-31"})
+    assert r.status_code == 400 and "a date I can read" in r.text and 'role="alert"' in r.text
+    r = client.post("/", data={"letter": LETTER, "notice_date": "1850-01-01"})
+    assert r.status_code == 400 and "between the years 2000 and 2100" in r.text
+    r = client.post("/api/analyze", json={"letter": LETTER, "received": "soon"})
+    assert r.status_code == 400
+
+
+def test_empty_letter_uses_the_chosen_sample():
+    sid = webapp.samples()[0]["id"]
+    r = client.post("/", data={"letter": "", "sample_id": sid, "today": "2026-02-01"})
+    assert r.status_code == 200 and "File by" in r.text
+    r = client.post("/", data={"letter": "  "})
+    assert r.status_code == 400 and "paste the text" in r.text
+
+
+def test_samples_only_mode_ignores_pasted_text(monkeypatch):
+    monkeypatch.setattr(webapp, "SAMPLES_ONLY", True)
+    page = client.get("/").text
+    assert 'id="letter"' not in page and "only reads the sample letters" in page
+    r = client.post("/", data={"letter": "Dear Pat, private text", "today": "2026-02-01"})
+    assert r.status_code == 400 and "choose one of the sample letters" in r.text
+    assert "private text" not in r.text
+    sid = webapp.samples()[0]["id"]
+    r = client.post("/api/analyze", json={"letter": "private text", "sample_id": sid, "today": "2026-02-01"})
+    assert r.status_code == 200 and "private text" not in r.text
+
+
+def test_pipeline_failure_is_a_friendly_500(monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("secret letter text")
+    monkeypatch.setattr(webapp, "run", boom)
+    r = client.post("/", data={"letter": LETTER})
+    assert r.status_code == 500 and "Something went wrong" in r.text and "secret letter text" not in r.text
+
+
+def test_logs_never_contain_letter_text(caplog):
+    caplog.set_level(logging.INFO, logger="denialpath.web")
+    client.post("/", data={"letter": LETTER + "\nUNIQUE-MARKER-1234", "today": "2026-02-01"})
+    client.post("/", data={"letter": "UNIQUE-MARKER-1234", "today": "bad"})
+    assert caplog.records, "expected request logs"
+    assert all("UNIQUE-MARKER-1234" not in r.getMessage() for r in caplog.records)
+
+
+def test_validation_errors_do_not_echo_input():
+    r = client.post("/api/analyze", json={"letter": ["UNIQUE-MARKER-5678"]})
+    assert r.status_code == 422 and "UNIQUE-MARKER-5678" not in r.text

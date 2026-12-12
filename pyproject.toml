@@ -29,7 +29,7 @@ denialpath = "denialpath.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-denialpath = ["rules/*.yaml", "web/templates/*.html", "data/*.jsonl"]
+denialpath = ["rules/*.yaml", "web/templates/*.html", "web/static/*", "data/*.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
