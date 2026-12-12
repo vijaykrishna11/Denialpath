@@ -1,0 +1,16 @@
+# Render blueprint for the public demo. Nothing is deployed by this file alone: someone has to
+# connect the repository in Render and approve the blueprint. The image serves synthetic sample
+# letters only (DENIALPATH_SAMPLES_ONLY=1 is set in the Dockerfile) and needs no secrets.
+services:
+  - type: web
+    name: denialpath-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: DENIALPATH_RATE_LIMIT
+        value: "20"
+      - key: DENIALPATH_LOG_LEVEL
+        value: INFO

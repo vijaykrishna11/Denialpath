@@ -1,0 +1,18 @@
+# Keep the image to code and the synthetic samples; never ship secrets or git history.
+.git
+.gitignore
+.env
+.env.*
+*.pem
+*.key
+.venv
+**/__pycache__
+**/*.pyc
+*.egg-info
+.pytest_cache
+tests
+eval
+scripts
+data/eval
+data/letters/*
+!data/letters/dev.jsonl
