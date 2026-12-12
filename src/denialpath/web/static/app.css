@@ -1,8 +1,8 @@
 /* DenialPath demo. System fonts only, so the page needs nothing from other sites. */
 :root {
-  --navy:#0b1f4b; --navy-2:#132d66; --ink:#17202e; --muted:#4a5466; --line:#d6dbe3; --bg:#f3f5f8; --card:#fff;
+  --navy:#0b1f4b; --navy-2:#132d66; --ink:#17202e; --muted:#4a5466; --line:#d6dbe3; --bg:#f3f5f8; --card:#ffffff;
   --accent:#1a52a6; --accent-soft:#e7eefb; --ok:#0f6b3c; --ok-soft:#e3f4ea; --late:#a3261b; --late-soft:#fbe9e7;
-  --warn:#7a4500; --warn-soft:#fff3d6; --focus:#ffbf47; --radius:12px;
+  --warn:#7a4500; --warn-soft:#fff3d6; --focus:#ffbf47; --focus-ring:#0b1f4b; --radius:12px;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -10,7 +10,9 @@
 html { scroll-padding-top:16px; }
 body { margin:0; font:16px/1.55 var(--sans); color:var(--ink); background:var(--bg); overflow-x:clip; }
 a { color:var(--accent); }
-:focus-visible { outline:3px solid var(--focus); outline-offset:2px; border-radius:4px; }
+/* Two-tone focus: a dark ring that shows on light cards and a yellow halo that shows on the navy header. */
+:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; box-shadow:0 0 0 6px var(--focus); border-radius:4px; }
+main:focus { outline:none; box-shadow:none; }
 .skip { position:absolute; left:-9999px; top:0; background:#fff; color:var(--ink); padding:10px 14px; z-index:10; }
 .skip:focus { left:12px; top:12px; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
