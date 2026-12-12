@@ -9,8 +9,8 @@ For each sentence that states something (kind claim or request), the verifier ch
                  source, or in the deadline result the sentence relies on.
   5. dates:      every date in the sentence is a date printed in the letter or computed by the engine.
   6. quotes:     text in double quotes appears in the letter, verbatim.
-  7. overlap:    for sentences citing passages, at least half of the sentence's content words
-                 (after removing quotes, references and letter fields) appear in the cited passages.
+  7. overlap:    for sentences citing passages, at least half of the content words in each clause
+                 (after removing quotes, references and letter fields) appear in the cited sources.
 
 Check 7 is a lexical support check, not an entailment check: it catches a sentence that drifts
 away from its source, but it can't prove the sentence means the same thing.
@@ -160,16 +160,21 @@ def check_sentence(
         body = re.sub(r"\([^)]*CFR[^)]*\)", " ", stripped)
         for v in _letter_values(ex):
             body = body.replace(v, " ")
-        words = [w for w in tokenize(body) if not w.isdigit()]
         vocab = set()
         for p in cited_passages:
             vocab.update(tokenize(f"{p.title} {p.text}"))
         for t in rule_texts:
             vocab.update(tokenize(t))
-        if words:
+        # Check each clause on its own, so an unsupported clause can't hide inside a long,
+        # well-supported sentence.
+        for clause in re.split(r"[.;:]\s+|,\s+(?:and|but|so|while)\s+", body):
+            words = [w for w in tokenize(clause) if not w.isdigit()]
+            if len(words) < 3:
+                continue
             share = sum(w in vocab for w in words) / len(words)
             if share < OVERLAP_MIN:
-                problems.append(f"overlap: only {share:.0%} of the sentence's words appear in its sources")
+                problems.append(f"overlap: only {share:.0%} of the words in '{clause.strip()[:60]}' appear in its sources")
+                break
 
     return SentenceCheck(text, not problems, problems)
 
