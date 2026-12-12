@@ -54,6 +54,21 @@ logging.basicConfig(level=os.environ.get("DENIALPATH_LOG_LEVEL", "INFO"),
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 templates = Jinja2Templates(directory=str(HERE / "templates"))
+
+
+def longdate(value) -> str:
+    """Show a date as "April 5, 2026"; leave anything else as it is."""
+    if isinstance(value, str):
+        try:
+            value = date.fromisoformat(value)
+        except ValueError:
+            return value
+    if hasattr(value, "strftime"):
+        return f"{value.strftime('%B')} {value.day}, {value.year}"
+    return value
+
+
+templates.env.filters["longdate"] = longdate
 app = FastAPI(title="DenialPath (demo)", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
