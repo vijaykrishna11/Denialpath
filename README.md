@@ -30,13 +30,40 @@ OCR, live deployment, outcome prediction. Other plan types come only after this 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 42 tests
+pytest                                   # 63 tests
 python -m eval.run_eval                  # writes eval/results/rules.json
 denialpath path/to/notice.txt --today 2026-02-01
 uvicorn denialpath.web.app:app           # local demo at http://127.0.0.1:8000
 ```
 
 The demo runs on your machine only and stores nothing. It has a menu of synthetic sample letters.
+
+### Demo container (sample letters only)
+
+```bash
+docker build -t denialpath .
+docker run --rm -p 8000:8000 denialpath   # http://127.0.0.1:8000
+```
+
+The image is meant for a public demo, so it accepts only the bundled synthetic letters
+(`DENIALPATH_SAMPLES_ONLY=1`): there's no box to paste a letter into, and the server ignores pasted text.
+It runs as a non-root user, needs no API key or other secret, and reports health at `/healthz`.
+`render.yaml` describes a free Render web service with auto-deploy off. **It has not been deployed.**
+
+### Web app safeguards
+
+| Setting | Default | What it does |
+|---|---|---|
+| `DENIALPATH_MAX_CHARS` | 50000 | Longer letters get a 413 and a plain message; much larger bodies are refused unread |
+| `DENIALPATH_RATE_LIMIT` | 30 | Letters per client per minute (429 after that); 0 turns it off |
+| `DENIALPATH_SAMPLES_ONLY` | off | Accept only the bundled synthetic letters |
+| `DENIALPATH_TRUST_PROXY` | off | Read the client address from `X-Forwarded-For` behind a host's proxy |
+| `DENIALPATH_LOG_LEVEL` | INFO | Logging level |
+
+Logs record a request id, path, status, timing and size, never letter text (a test checks this). Bad dates
+and empty letters come back as a form error, not a stack trace. Pages are served with a strict Content
+Security Policy and no inline code. The page has labeled fields, a skip link, a live region for results
+and visible focus; that's checked by tests, not by an accessibility audit or a screen-reader user.
 
 Optional Claude extractor (not measured yet, see below):
 
@@ -207,6 +234,8 @@ more for the Claude extractor, so the filter needs a better detector before that
 - Synthetic letters only, written by one author. No real notices have been tested. On the one split
   committed before the latest extractor changes (test3), half the letters still had a wrong field.
 - Scanned letters lose accuracy (92.7% on dev_ocr); the demo expects pasted text, not images.
+- The rate limit lives in one process's memory, which suits a single small demo instance only.
+- No accessibility audit or testing with assistive technology has been done.
 - The corpus is paraphrased, not quoted, and covers federal rules only; no NCDs or LCDs yet.
 - The Claude extractor is implemented and unit-tested with a fake client, but its accuracy isn't measured.
 - The verifier's overlap check is lexical, and a changed number can pass if the same number appears
@@ -226,9 +255,10 @@ src/denialpath/
   retrieval/    hybrid search
   draft/        drafter and verifier
   data/         corpus.jsonl
-  web/          local FastAPI demo
+  web/          FastAPI demo (templates, static CSS/JS, safeguards)
   pipeline.py   end to end
   cli.py
+Dockerfile, render.yaml   samples-only demo image and an undeployed host config
 scripts/make_letters.py   synthetic letter generator (seeded)
 data/letters/             generated splits
 data/eval/relevance.yaml  retrieval judgments
