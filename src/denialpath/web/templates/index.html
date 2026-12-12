@@ -10,7 +10,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-<header class="hero">
+<header class="hero{% if result %} compact{% endif %}">
   <div class="wrap">
     <div class="brand">
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#fff"/><path d="M8 7h6.5a7 7 0 0 1 0 14H8z" fill="none" stroke="#0b1f4b" stroke-width="2.6"/><path d="M12 14h8" stroke="#1a52a6" stroke-width="2.6" stroke-linecap="round"/></svg>
@@ -18,12 +18,23 @@
     </div>
     <h1>Turn a prior-authorization denial into a cited appeal draft</h1>
     <p class="lede">For Medicare Advantage denial notices. DenialPath reads the notice, works out the filing deadline with a versioned rules engine, finds the rules that apply, and drafts a reconsideration request where every sentence cites its source and anything it doesn't know is left blank.</p>
+    {% if result %}
+    <nav aria-label="How it works">
+    <ol class="steps">
+      <li><a href="#h-notice"><b>1</b><span>The denial notice</span></a></li>
+      <li><a href="#h-fields"><b>2</b><span>What the notice says</span></a></li>
+      <li><a href="#h-deadline"><b>3</b><span>Your deadline</span></a></li>
+      <li><a href="#h-draft"><b>4</b><span>Cited draft</span></a></li>
+    </ol>
+    </nav>
+    {% else %}
     <ol class="steps" aria-label="How it works">
       <li><b>1</b><span>The denial notice</span></li>
       <li><b>2</b><span>What the notice says</span></li>
       <li><b>3</b><span>Your deadline</span></li>
       <li><b>4</b><span>Cited draft</span></li>
     </ol>
+    {% endif %}
   </div>
 </header>
 <div class="disclaimer">
@@ -33,7 +44,7 @@
 </div>
 <main id="main" tabindex="-1">
 <div class="wrap">
-{% if error %}<div class="error" role="alert" id="form-error">{{ error }}</div>{% endif %}
+{% if error %}<div class="error" role="alert" id="form-error"><strong>Something needs fixing.</strong> {{ error }}</div>{% endif %}
 <div class="layout">
   <form class="input" method="post" action="/" {% if error %}aria-describedby="form-error"{% endif %}>
   <section class="card" aria-labelledby="h-notice">
@@ -69,7 +80,15 @@
   {% if result %}
     {% set ex = result.extraction %}
     {% set dl = result.deadline %}
-    <section class="card" aria-labelledby="h-fields">
+    {% set svc = ex['service_denied'].value %}
+    <section class="summary{% if dl and dl.is_late %} late{% endif %}" aria-labelledby="h-summary">
+      <h2 id="h-summary" class="sr-only">Summary</h2>
+      <div class="sum-item"><span class="k">Deadline</span>
+        <span class="v">{% if dl %}{{ dl.filing_deadline|longdate }}{% if dl.days_left is not none %} <span class="pill">{% if dl.is_late %}passed{% elif dl.days_left == 0 %}today{% else %}{{ dl.days_left }} day{{ '' if dl.days_left == 1 else 's' }} left{% endif %}</span>{% endif %}{% else %}Date not found{% endif %}</span></div>
+      <div class="sum-item"><span class="k">Denied</span>{% set svc_text = (svc.value if svc and svc.value is defined else svc) %}<span class="v">{% if svc_text %}{{ svc_text[:1]|upper }}{{ svc_text[1:] }}{% else %}Not found in the notice{% endif %}</span></div>
+      <div class="sum-item"><span class="k">Draft</span><span class="v"><a href="#h-draft">{{ blank_count }} blank{{ '' if blank_count == 1 else 's' }} for you to fill in</a></span></div>
+    </section>
+    <section class="card fields-card" aria-labelledby="h-fields">
       <h2 id="h-fields"><span class="num" aria-hidden="true">2</span>What the notice says</h2>
       <dl class="fields">
         {% for name, label in [('plan_name','Plan'),('member_name','Member'),('notice_date','Date of notice'),('request_received_date','Request received'),('service_denied','Service denied'),('stated_reason','Stated reason'),('reason_category','Reason type'),('item_type','Item type')] %}
@@ -96,7 +115,8 @@
 
     <section class="card" aria-labelledby="h-draft">
       <h2 id="h-draft"><span class="num" aria-hidden="true">4</span>Cited draft <span class="sub">Reconsideration request. Fill in every highlighted blank and sign it yourself.</span></h2>
-      <div class="letter-paper">{{ draft_html }}</div>
+      <div class="tools"><button type="button" class="secondary" id="copy-draft" hidden>Copy the draft</button><span class="sr-only" id="copy-status" role="status"></span></div>
+      <div class="letter-paper" id="draft-text">{{ draft_html }}</div>
       {% if result.draft.unsupported %}
       <div class="removed">
         <p class="flag">Removed because they couldn't be checked against a source:</p>
@@ -116,10 +136,10 @@
       </ul>
     </section>
 
-    <section class="card" aria-labelledby="h-evidence">
+    <section class="card evidence-card" aria-labelledby="h-evidence">
       <h2 id="h-evidence">Where each value came from in the notice</h2>
       <p class="legend">Highlighted text is what each value above was read from.</p>
-      <pre class="evidence">{{ marked }}</pre>
+      <pre class="evidence" tabindex="0" aria-label="Text of the notice with highlights">{{ marked }}</pre>
     </section>
   {% else %}
     <section class="card empty" aria-label="Results">

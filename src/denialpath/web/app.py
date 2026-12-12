@@ -266,6 +266,7 @@ def analyze(
              (time.perf_counter() - started) * 1000, r.extraction.extractor, bool(r.deadline), len(r.safety_flags))
     return page(request, result=r, marked=highlight(text, r.extraction),
                 draft_html=blanks(r.draft.text) if r.draft else "",
+                blank_count=r.draft.text.count("[[BLANK:") if r.draft else 0,
                 **{**form, "letter": "" if SAMPLES_ONLY else text, "today": t.isoformat()})
 
 

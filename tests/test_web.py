@@ -165,3 +165,12 @@ def test_home_page_has_empty_results_state_and_step_flow():
     r = client.get("/")
     assert "Your results will show here" in r.text
     assert 'aria-label="How it works"' in r.text
+
+
+def test_results_open_with_a_summary_strip_and_step_links():
+    r = client.post("/", data={"letter": LETTER, "today": "2026-02-01"})
+    assert 'aria-labelledby="h-summary"' in r.text
+    assert "blanks for you to fill in" in r.text
+    assert '<a href="#h-deadline">' in r.text
+    # the copy button only appears once the script finds a clipboard
+    assert 'id="copy-draft" hidden' in r.text
