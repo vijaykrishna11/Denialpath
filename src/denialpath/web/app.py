@@ -9,6 +9,13 @@ Settings (environment variables):
   DENIALPATH_LOG_LEVEL     logging level (default INFO)
   DENIALPATH_RATE_LIMIT    letters one client may submit per minute (default 30; 0 turns it off)
   DENIALPATH_TRUST_PROXY   "1" to take the client address from X-Forwarded-For (behind a host's proxy)
+  DENIALPATH_VECTOR_STORE  memory (default) or pgvector; see denialpath/retrieval/service.py
+
+JSON API:
+  POST /api/analyze        a letter in, the extraction, deadlines, passages and cited draft out
+  POST /api/v1/retrieve    a letter or a short question in, ranked corpus passages out
+  GET  /healthz            the process is up
+  GET  /readyz             the retrieval store is reachable and indexed (503 if not)
 """
 from __future__ import annotations
 
@@ -31,10 +38,15 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from denialpath.extract import extract
+from denialpath.extract.classify import classify_reason
+from denialpath.models import DenialExtraction, Extracted
 from denialpath.pipeline import run
+from denialpath.retrieval.search import search
+from denialpath.retrieval.service import get_retriever
 from denialpath.rules.engine import load_ruleset
 
 HERE = Path(__file__).parent
@@ -329,6 +341,60 @@ def api(payload: AnalyzeRequest):
         log.exception("pipeline failed type=%s chars=%d", type(exc).__name__, len(text))
         return JSONResponse({"error": "Something went wrong reading this letter."}, status_code=500)
     return JSONResponse(json.loads(r.model_dump_json()))
+
+
+MAX_QUERY_CHARS = 2000
+
+
+class RetrieveRequest(BaseModel):
+    query: str = Field("", description="a short description of the denial reason, instead of a letter")
+    letter: str = ""
+    sample_id: str = ""
+    k: int = Field(5, ge=1, le=20)
+    mode: str = Field("hybrid", pattern="^(hybrid|bm25|char|facet|dense)$")
+
+
+@app.get("/readyz")
+def readyz():
+    """Whether retrieval can answer: the store is reachable and holds the corpus."""
+    try:
+        info = get_retriever().info()
+    except Exception as exc:
+        log.warning("not ready type=%s", type(exc).__name__)
+        return JSONResponse({"status": "not ready", "reason": type(exc).__name__}, status_code=503)
+    return {"status": "ready", **info}
+
+
+@app.post("/api/v1/retrieve")
+def retrieve(payload: RetrieveRequest):
+    """Rank the corpus passages that bear on a denial, from a letter or a one-line question."""
+    if payload.query.strip() and not (payload.letter.strip() or payload.sample_id):
+        if len(payload.query) > MAX_QUERY_CHARS:
+            return JSONResponse({"error": f"The question is too long. The limit is {MAX_QUERY_CHARS:,} characters."},
+                                status_code=413)
+        cat, conf = classify_reason(payload.query)
+        ex = DenialExtraction(stated_reason=Extracted(value=payload.query, confidence=1.0),
+                              reason_category=Extracted(value=cat.value, confidence=conf))
+    else:
+        try:
+            ex = extract(choose_letter(payload.letter, payload.sample_id))
+        except InputError as e:
+            return JSONResponse({"error": e.message}, status_code=e.status)
+    try:
+        retriever = get_retriever()
+        hits = search(ex, k=payload.k, mode=payload.mode, retriever=retriever)
+    except Exception as exc:
+        log.exception("retrieval failed type=%s", type(exc).__name__)
+        return JSONResponse({"error": "Search isn't available right now."}, status_code=503)
+    return {
+        "store": retriever.store.name,
+        "embedder": retriever.embedder.name,
+        "mode": payload.mode,
+        "reason_category": ex.reason_category.value,
+        "passages": [{"rank": h.rank, "score": h.score, "id": h.passage.id, "title": h.passage.title,
+                      "citation": h.passage.citation, "source_url": h.passage.source_url,
+                      "text": h.passage.text, "paraphrased": h.passage.paraphrased} for h in hits],
+    }
 
 
 @app.exception_handler(RequestValidationError)

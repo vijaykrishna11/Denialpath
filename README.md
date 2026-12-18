@@ -7,7 +7,8 @@ reconsideration request (the first-level appeal). It does four things:
    the exact characters in the letter that each value came from.
 2. **Calculates the deadline** with a versioned, deterministic rules engine. No model touches a date.
 3. **Retrieves** the public coverage rules that bear on the stated reason (for example, the skilled nursing
-   facility criteria for a SNF denial).
+   facility criteria for a SNF denial). The passages and their embeddings can live in Postgres with
+   pgvector, behind a small JSON retrieval API, or in memory for the demo.
 4. **Drafts** a cited request letter. Every sentence that states a rule names its source, a verifier checks
    each one, and anything only the member or their doctor knows is left as a visible blank.
 
@@ -33,7 +34,7 @@ OCR, live deployment, outcome prediction. Other plan types come only after this 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 88 tests
+pytest                                   # 97 tests; 4 more run when a pgvector database is available
 python -m eval.run_eval                  # writes eval/results/rules.json
 denialpath path/to/notice.txt --today 2026-02-01
 uvicorn denialpath.web.app:app           # local demo at http://127.0.0.1:8000
@@ -72,6 +73,42 @@ and visible focus, and a test computes the WCAG contrast ratio of every text col
 an accessibility audit or a screen-reader user, and the page hasn't been looked at in a browser from this
 build environment.
 
+### Retrieval service with Postgres and pgvector
+
+```bash
+docker compose up --build                # Postgres + pgvector, a one-off indexing job, and the app
+curl -s localhost:8000/readyz            # {"status": "ready", "store": "pgvector", "passages": 29, ...}
+curl -s localhost:8000/api/v1/retrieve -H 'content-type: application/json' \
+     -d '{"query": "the plan says I no longer need daily skilled nursing care", "k": 5}'
+```
+
+`docker-compose.yml` starts three services: Postgres 17 with the pgvector extension (its port isn't
+published, so it runs on a private network without a password), `denialpath-index`, which embeds the
+corpus and loads it into Postgres and then exits, and the app, which reads its corpus and vectors from
+Postgres. Like the public demo, the compose app accepts only the bundled sample letters.
+
+Without Docker, against any Postgres that has the vector extension:
+
+```bash
+pip install -e ".[pgvector]"
+export DENIALPATH_DATABASE_URL=postgresql://USER@HOST:5432/DBNAME
+denialpath-index                         # creates the table, embeds and upserts; safe to re-run
+DENIALPATH_VECTOR_STORE=pgvector uvicorn denialpath.web.app:app
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `DENIALPATH_VECTOR_STORE` | memory | `pgvector` reads passages and vectors from Postgres |
+| `DENIALPATH_DATABASE_URL` | none | Postgres connection string, needed for pgvector |
+| `DENIALPATH_EMBEDDER` | hashing | `fastembed` uses the bge-small-en-v1.5 model (`pip install -e ".[rag]"`) |
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/analyze` | A letter in; extraction, deadlines, passages and the cited draft out |
+| `POST /api/v1/retrieve` | A letter, a sample id or a one-line question in; ranked passages with citations and source links out (`k` up to 20, `mode` hybrid, dense, facet, char or bm25) |
+| `GET /readyz` | 200 when the store is reachable and indexed, with its passage count, embedder and corpus hash; 503 otherwise |
+| `GET /healthz` | 200 when the process is up |
+
 Optional Claude extractor (not measured yet, see below):
 
 ```bash
@@ -89,7 +126,8 @@ letter text
                             the rules extractor reads "label: value" lines of any layout first,
                             then sentence patterns, with scan-tolerant retries
   └─ rules.engine           YAML ruleset, version 2026.12.1, every output cites its rule
-  └─ retrieval.search       structured facets + char n-grams (+ BM25), fused with RRF
+  └─ retrieval.search       structured facets + char n-grams (+ BM25, + dense vectors), fused with RRF
+                            vectors served from memory or Postgres/pgvector (HNSW, cosine)
   └─ draft.drafter          fixed sentence templates, [[BLANK: ...]] for unknowns
   └─ draft.verify           citation, CFR, number, date, quote and clause-overlap checks
 ```
@@ -112,6 +150,15 @@ before the model sees the letter.
 and CMS, each with its citation and source URL. They are **paraphrases**, not quotations, written in
 December 2026 from law.cornell.edu's copy of the eCFR and cms.gov. National and local coverage
 determinations aren't included yet.
+
+**Vector store** (`src/denialpath/retrieval/store.py`, `service.py`). Each passage is stored with its
+citation, tags, a content hash, the embedder's name and its embedding in a `vector(384)` column, with an
+HNSW index (cosine distance) and a GIN index on the tags. Process-only passages are filtered out in SQL.
+Re-indexing only rewrites passages whose text or embedder changed and deletes ones no longer in the
+corpus. The service refuses to start on an empty store, or on one built with a different embedder,
+instead of silently returning nothing. The default embedder is a dependency-free hashing embedder
+(words, word pairs and character 4-grams hashed into 384 dimensions); it is lexical, not semantic. The
+optional `fastembed` embedder runs BAAI/bge-small-en-v1.5 on the CPU.
 
 **Verifier** (`src/denialpath/draft/verify.py`). For every claim: it must cite a known source; any CFR
 reference must match a cited source; every number and date must appear in a cited source, the letter, or
@@ -192,6 +239,21 @@ part of this task. Fusion weights were tuned on dev only.
 | test2 | 0.874 / 0.822 / 0.779 | 0.489 / 0.631 / 0.467 | 0.591 / 0.842 / 0.615 | 0.821 / 0.872 / 0.765 |
 | test3 | 0.806 / 0.855 / 0.752 | 0.394 / 0.576 / 0.394 | 0.520 / 0.687 / 0.509 | 0.791 / 0.917 / 0.776 |
 
+Dense retrieval with the default hashing embedder, alone and inside the fusion:
+
+| Split | Dense only (hashing) R@5 / MRR / nDCG@5 | Weight the dev tuning gave it |
+|---|---|---|
+| dev | 0.466 / 0.701 / 0.477 | 0 |
+| test_heldout | 0.433 / 0.615 / 0.419 | |
+| test3 | 0.394 / 0.548 / 0.381 | |
+
+On its own the hashing embedder does about as well as BM25, and a grid over its fusion weight on dev
+(`python -m eval.run_eval --tune-dense`) gave it weight 0, so the default hybrid ranking is unchanged.
+CI runs the same tuning with the bge-small model (the "Retrieval with a semantic embedder" job, results
+in the job summary). Served from pgvector, the rankings matched exact in-memory search on every split
+run (dev, test_heldout and test3, in `eval/results/retrieval_hashing_pgvector.json`), and CI's tests check
+the same thing against a real Postgres service container.
+
 The structured signal (reason category and care setting from the extractor) does most of the work. Tuning
 on dev gave BM25 a weight of zero. Text similarity adds a few points of recall on every split, but facets alone
 rank the first relevant passage higher (better MRR). Retrieval tracks extraction: on test2 hybrid recall rose
@@ -245,6 +307,10 @@ more for the Claude extractor, so the filter needs a better detector before that
 - No accessibility audit or testing with assistive technology has been done.
 - The corpus is paraphrased, not quoted, and covers federal rules only; no NCDs or LCDs yet.
 - The Claude extractor is implemented and unit-tested with a fake client, but its accuracy isn't measured.
+- The default embedder is lexical. HNSW search is approximate in general; at 29 passages it returns the
+  same ranking as exact search, which a test checks.
+- The drafting step is retrieval-augmented but template-based: retrieved passages fill fixed, cited
+  sentences, and no language model writes the letter.
 - The verifier's overlap check is lexical, and a changed number can pass if the same number appears
   elsewhere in the source.
 - Relevance judgments were written by the same person who built retrieval.
@@ -259,13 +325,16 @@ src/denialpath/
   extract/      rules extractor, label-value reader, Claude extractor, dates, reason classifier,
                 scan tolerance, injection filter
   rules/        engine.py and the versioned YAML ruleset
-  retrieval/    hybrid search
+  retrieval/    hybrid search (search.py), embedders (embed.py), vector stores incl. pgvector
+                (store.py), the retrieval service and denialpath-index (service.py)
   draft/        drafter and verifier
   data/         corpus.jsonl
   web/          FastAPI demo (templates, static CSS/JS, safeguards)
   pipeline.py   end to end
   cli.py
 Dockerfile, render.yaml   samples-only demo image and the Render config for the live demo
+docker-compose.yml        Postgres + pgvector, the indexing job and the app
+.github/workflows/ci.yml  tests against a pgvector service container, plus the semantic-embedder eval
 scripts/make_letters.py   synthetic letter generator (seeded)
 data/letters/             generated splits
 data/eval/relevance.yaml  retrieval judgments

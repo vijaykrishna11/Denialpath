@@ -1,12 +1,15 @@
 """Hybrid retrieval over the public-rules corpus.
 
-Three signals, fused with reciprocal rank fusion (RRF):
+Four signals, fused with reciprocal rank fusion (RRF):
   1. BM25 over words (title, citation, text).
   2. Character 4-gram TF-IDF cosine, which tolerates OCR damage and word-form differences.
   3. A structured signal: overlap between the case's facets (reason category, care setting,
      whether expedited review applies) and each passage's tags.
+  4. Dense: cosine similarity between embeddings, served by a vector store (in memory, or
+     Postgres with pgvector). See retrieval/service.py for the settings.
 
-The corpus is small (tens of passages), so everything runs in memory with no dependencies.
+Signals 1-3 run in memory over the corpus. The dense signal is used only when its fusion weight
+is above zero, or when it is asked for on its own (mode="dense").
 """
 from __future__ import annotations
 
@@ -17,9 +20,12 @@ from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import TYPE_CHECKING, Iterable, Optional
 
 from denialpath.models import DenialExtraction, Passage, RetrievedPassage
+
+if TYPE_CHECKING:
+    from denialpath.retrieval.service import Retriever
 
 CORPUS_PATH = Path(__file__).resolve().parent.parent / "data" / "corpus.jsonl"
 STOP = set("a an the of to for and or in on at by with is are be was were this that it its as from your you our we not".split())
@@ -153,35 +159,64 @@ def _ranks(scores: list[float]) -> list[int]:
     return ranks
 
 
+# Fusion weights, tuned on the dev split only (grid over weights and rrf_k). BM25 got weight 0 there.
+HYBRID_WEIGHTS = {"bm25": 0.0, "char": 1.0, "facet": 3.0, "dense": 0.0}
+RRF_K = 5
+# Weights for the dense signal, per embedder, chosen on the dev split only (eval/run_eval.py --tune-dense).
+# An embedder that isn't listed gets dense weight 0, so the hybrid ranking is the three-signal one.
+TUNED_DENSE: dict[str, dict[str, float]] = {}
+
+
+def tuned_weights(embedder: str) -> dict[str, float]:
+    return TUNED_DENSE.get(embedder, {})
+
+
 def search(
     ex: DenialExtraction,
     k: int = 8,
     *,
     mode: str = "hybrid",
     index: Optional[Index] = None,
-    rrf_k: int = 5,
+    rrf_k: Optional[int] = None,
     substantive_only: bool = True,
+    retriever: Optional["Retriever"] = None,
+    weights: Optional[dict[str, float]] = None,
 ) -> list[RetrievedPassage]:
     """Rank passages that bear on the plan's stated reason.
 
-    mode: hybrid | bm25 | char | facet (single signals are kept for the ablation in the eval).
+    mode: hybrid | bm25 | char | facet | dense (single signals are kept for the ablation in the eval).
     Process passages (filing, deadlines, expedited review) are skipped by default because the
     rules engine attaches them to every case.
     """
-    idx = index or load_index()
+    if retriever is None:
+        from denialpath.retrieval.service import get_retriever, memory_retriever
+
+        # With no index given, use the configured service (in memory, or pgvector's copy of the corpus).
+        retriever = memory_retriever(index) if index is not None else get_retriever()
+    tuned = dict(tuned_weights(retriever.embedder.name))
+    if rrf_k is None:
+        rrf_k = int(tuned.pop("rrf_k", RRF_K))
+    tuned.pop("rrf_k", None)
+    w = {**HYBRID_WEIGHTS, **tuned, **(weights or {})}
+    need_dense = mode == "dense" or (mode == "hybrid" and w["dense"] > 0)
+    idx = retriever.index
     q = query_for(ex)
-    signals = {
-        "bm25": idx.bm25(q),
-        "char": idx.char_cosine(q),
-        "facet": idx.facet(facets_for(ex)),
-    }
+    signals = {}
+    if mode in ("hybrid", "bm25"):
+        signals["bm25"] = idx.bm25(q)
+    if mode in ("hybrid", "char"):
+        signals["char"] = idx.char_cosine(q)
+    if mode in ("hybrid", "facet"):
+        signals["facet"] = idx.facet(facets_for(ex))
+    if need_dense:
+        signals["dense"] = retriever.dense(q, limit=max(50, k), substantive_only=substantive_only)
     if mode == "hybrid":
-        # Tuned on the dev split only (grid over weights and rrf_k); BM25 got weight 0 there.
-        weights = {"bm25": 0.0, "char": 1.0, "facet": 3.0}
         fused = [0.0] * len(idx.passages)
-        for name, scores in signals.items():
-            for i, r in enumerate(_ranks(scores)):
-                fused[i] += weights[name] / (rrf_k + r)
+        for name, sc in signals.items():
+            if not w[name]:
+                continue
+            for i, r in enumerate(_ranks(sc)):
+                fused[i] += w[name] / (rrf_k + r)
         scores = fused
     else:
         scores = signals[mode]

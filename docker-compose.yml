@@ -1,0 +1,47 @@
+# The retrieval service with Postgres and pgvector, on your own machine:
+#   docker compose up --build        then open http://127.0.0.1:8000 (and /readyz)
+#
+# db     Postgres 17 with the pgvector extension. Its port isn't published, so only the other two
+#        services on this private network can reach it, and it runs without a password.
+# index  One-off job: embeds the corpus and loads it into Postgres (denialpath-index), then exits.
+# app    The demo and JSON API, reading its corpus and vectors from Postgres.
+#
+# Like the public demo image, the app accepts only the bundled synthetic sample letters.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: denialpath
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d denialpath"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  index:
+    build: .
+    command: ["denialpath-index"]
+    environment:
+      DENIALPATH_DATABASE_URL: postgresql://postgres@db:5432/denialpath
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build: .
+    environment:
+      DENIALPATH_VECTOR_STORE: pgvector
+      DENIALPATH_DATABASE_URL: postgresql://postgres@db:5432/denialpath
+      DENIALPATH_TRUST_PROXY: "0"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      index:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

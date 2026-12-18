@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (with Postgres + pgvector)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: denialpath
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d denialpath"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DENIALPATH_TEST_DATABASE_URL: postgresql://postgres@localhost:5432/denialpath
+      DENIALPATH_DATABASE_URL: postgresql://postgres@localhost:5432/denialpath
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,pgvector]"
+      - name: Unit and integration tests (pgvector tests run against the service container)
+        run: pytest -q
+      - name: Index the corpus into pgvector
+        run: denialpath-index
+      - name: Retrieval evaluation served from pgvector
+        run: python -m eval.run_eval --store pgvector --retrieval-only --splits dev,test_heldout,test2,test3
+
+  dense-eval:
+    name: Retrieval with a semantic embedder (bge-small)
+    runs-on: ubuntu-latest
+    env:
+      FASTEMBED_CACHE_PATH: ~/.cache/fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-en-v1.5
+      - run: pip install -e ".[rag]"
+      - name: Tune the dense weight on dev, then score every split at that weight
+        run: |
+          python -m eval.run_eval --embedder fastembed --tune-dense --retrieval-only | tee eval-dense.md
+          { echo '## Retrieval with bge-small-en-v1.5'; echo '```'; cat eval-dense.md; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-fastembed
+          path: eval/results/retrieval_fastembed_memory.json

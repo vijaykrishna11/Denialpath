@@ -1,0 +1,244 @@
+{
+  "extractor": "rules",
+  "today": "2026-03-01",
+  "retrieval_store": {
+    "store": "pgvector",
+    "embedder_in_use": "hashing-v1-384",
+    "passages": 29,
+    "corpus_hash": "c2c4505d38e60ebb"
+  },
+  "splits": {
+    "dev": {
+      "extraction": {
+        "n": 48,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.887,
+          "mrr": 0.861,
+          "ndcg@5": 0.808
+        },
+        "bm25": {
+          "recall@5": 0.487,
+          "mrr": 0.606,
+          "ndcg@5": 0.445
+        },
+        "char": {
+          "recall@5": 0.611,
+          "mrr": 0.813,
+          "ndcg@5": 0.608
+        },
+        "facet": {
+          "recall@5": 0.828,
+          "mrr": 0.924,
+          "ndcg@5": 0.796
+        },
+        "dense": {
+          "recall@5": 0.466,
+          "mrr": 0.701,
+          "ndcg@5": 0.477
+        }
+      }
+    },
+    "test_heldout": {
+      "extraction": {
+        "n": 45,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 100,
+          "notice_date": 100,
+          "request_received_date": 100,
+          "service_denied": 100,
+          "item_type": 100,
+          "reason_category": 100,
+          "stated_reason": 100,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 100,
+        "letters_all_fields_correct": 100,
+        "filing_deadline_correct": 100,
+        "sample_errors": []
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.881,
+          "mrr": 0.774,
+          "ndcg@5": 0.763
+        },
+        "bm25": {
+          "recall@5": 0.471,
+          "mrr": 0.613,
+          "ndcg@5": 0.434
+        },
+        "char": {
+          "recall@5": 0.553,
+          "mrr": 0.774,
+          "ndcg@5": 0.555
+        },
+        "facet": {
+          "recall@5": 0.811,
+          "mrr": 0.859,
+          "ndcg@5": 0.749
+        },
+        "dense": {
+          "recall@5": 0.433,
+          "mrr": 0.615,
+          "ndcg@5": 0.419
+        }
+      }
+    },
+    "test3": {
+      "extraction": {
+        "n": 40,
+        "field_accuracy": {
+          "plan_name": 100,
+          "member_name": 75.0,
+          "notice_date": 100,
+          "request_received_date": 92.5,
+          "service_denied": 75.0,
+          "item_type": 100,
+          "reason_category": 75.0,
+          "stated_reason": 75.0,
+          "requesting_provider": 100
+        },
+        "macro_field_accuracy": 88.1,
+        "letters_all_fields_correct": 50.0,
+        "filing_deadline_correct": 100,
+        "sample_errors": [
+          {
+            "id": "test3-001",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Robert Chen"
+          },
+          {
+            "id": "test3-001",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "continued stay at a skilled nursing facility"
+          },
+          {
+            "id": "test3-003",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "out_of_network"
+          },
+          {
+            "id": "test3-003",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the provider you asked to see is not in our network and in-network providers can furnish this service."
+          },
+          {
+            "id": "test3-005",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Jordan Washington"
+          },
+          {
+            "id": "test3-005",
+            "field": "request_received_date",
+            "pred": null,
+            "gold": "2026-05-24"
+          },
+          {
+            "id": "test3-005",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a power wheelchair (HCPCS K0823)"
+          },
+          {
+            "id": "test3-007",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "not_medically_necessary"
+          },
+          {
+            "id": "test3-007",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "this item is not reasonable and necessary for your condition based on the records reviewed."
+          },
+          {
+            "id": "test3-009",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Samuel Kowalski"
+          },
+          {
+            "id": "test3-009",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "a continuous glucose monitor"
+          },
+          {
+            "id": "test3-011",
+            "field": "reason_category",
+            "pred": "other",
+            "gold": "insufficient_information"
+          },
+          {
+            "id": "test3-011",
+            "field": "stated_reason",
+            "pred": null,
+            "gold": "the request did not include the information required to review it, such as progress notes."
+          },
+          {
+            "id": "test3-013",
+            "field": "member_name",
+            "pred": null,
+            "gold": "Marcus Nguyen"
+          },
+          {
+            "id": "test3-013",
+            "field": "service_denied",
+            "pred": null,
+            "gold": "home health physical therapy visits"
+          }
+        ]
+      },
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.806,
+          "mrr": 0.855,
+          "ndcg@5": 0.752
+        },
+        "bm25": {
+          "recall@5": 0.394,
+          "mrr": 0.576,
+          "ndcg@5": 0.394
+        },
+        "char": {
+          "recall@5": 0.52,
+          "mrr": 0.687,
+          "ndcg@5": 0.509
+        },
+        "facet": {
+          "recall@5": 0.791,
+          "mrr": 0.917,
+          "ndcg@5": 0.776
+        },
+        "dense": {
+          "recall@5": 0.394,
+          "mrr": 0.548,
+          "ndcg@5": 0.381
+        }
+      }
+    }
+  }
+}

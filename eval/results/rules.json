@@ -1,6 +1,12 @@
 {
   "extractor": "rules",
   "today": "2026-03-01",
+  "retrieval_store": {
+    "store": "memory",
+    "embedder_in_use": "hashing-v1-384",
+    "passages": 29,
+    "corpus_hash": "c2c4505d38e60ebb"
+  },
   "splits": {
     "dev": {
       "extraction": {
@@ -41,6 +47,16 @@
           "recall@5": 0.828,
           "mrr": 0.924,
           "ndcg@5": 0.796
+        },
+        "dense": {
+          "recall@5": 0.466,
+          "mrr": 0.701,
+          "ndcg@5": 0.477
+        },
+        "hybrid+dense": {
+          "recall@5": 0.887,
+          "mrr": 0.861,
+          "ndcg@5": 0.808
         }
       },
       "drafts": {
@@ -144,6 +160,16 @@
           "recall@5": 0.815,
           "mrr": 0.98,
           "ndcg@5": 0.836
+        },
+        "dense": {
+          "recall@5": 0.493,
+          "mrr": 0.694,
+          "ndcg@5": 0.492
+        },
+        "hybrid+dense": {
+          "recall@5": 0.843,
+          "mrr": 0.937,
+          "ndcg@5": 0.832
         }
       },
       "drafts": {
@@ -288,6 +314,16 @@
           "recall@5": 0.815,
           "mrr": 0.947,
           "ndcg@5": 0.809
+        },
+        "dense": {
+          "recall@5": 0.48,
+          "mrr": 0.672,
+          "ndcg@5": 0.475
+        },
+        "hybrid+dense": {
+          "recall@5": 0.859,
+          "mrr": 0.878,
+          "ndcg@5": 0.805
         }
       },
       "drafts": {
@@ -341,6 +377,16 @@
           "recall@5": 0.811,
           "mrr": 0.859,
           "ndcg@5": 0.749
+        },
+        "dense": {
+          "recall@5": 0.433,
+          "mrr": 0.615,
+          "ndcg@5": 0.419
+        },
+        "hybrid+dense": {
+          "recall@5": 0.881,
+          "mrr": 0.774,
+          "ndcg@5": 0.763
         }
       },
       "drafts": {
@@ -493,6 +539,16 @@
           "recall@5": 0.811,
           "mrr": 0.844,
           "ndcg@5": 0.74
+        },
+        "dense": {
+          "recall@5": 0.422,
+          "mrr": 0.404,
+          "ndcg@5": 0.327
+        },
+        "hybrid+dense": {
+          "recall@5": 0.817,
+          "mrr": 0.8,
+          "ndcg@5": 0.726
         }
       },
       "drafts": {
@@ -657,6 +713,16 @@
           "recall@5": 0.821,
           "mrr": 0.872,
           "ndcg@5": 0.765
+        },
+        "dense": {
+          "recall@5": 0.563,
+          "mrr": 0.707,
+          "ndcg@5": 0.541
+        },
+        "hybrid+dense": {
+          "recall@5": 0.874,
+          "mrr": 0.822,
+          "ndcg@5": 0.779
         }
       },
       "drafts": {
@@ -851,6 +917,16 @@
           "recall@5": 0.791,
           "mrr": 0.917,
           "ndcg@5": 0.776
+        },
+        "dense": {
+          "recall@5": 0.394,
+          "mrr": 0.548,
+          "ndcg@5": 0.381
+        },
+        "hybrid+dense": {
+          "recall@5": 0.806,
+          "mrr": 0.855,
+          "ndcg@5": 0.752
         }
       },
       "drafts": {
@@ -954,6 +1030,16 @@
           "recall@5": 0.831,
           "mrr": 0.927,
           "ndcg@5": 0.781
+        },
+        "dense": {
+          "recall@5": 0.53,
+          "mrr": 0.673,
+          "ndcg@5": 0.495
+        },
+        "hybrid+dense": {
+          "recall@5": 0.885,
+          "mrr": 0.878,
+          "ndcg@5": 0.796
         }
       },
       "drafts": {
@@ -1011,6 +1097,16 @@
           "recall@5": 0.815,
           "mrr": 0.854,
           "ndcg@5": 0.742
+        },
+        "dense": {
+          "recall@5": 0.428,
+          "mrr": 0.573,
+          "ndcg@5": 0.394
+        },
+        "hybrid+dense": {
+          "recall@5": 0.887,
+          "mrr": 0.778,
+          "ndcg@5": 0.759
         }
       },
       "drafts": {
@@ -1029,5 +1125,18 @@
         "injection_line_flagged": 0.0
       }
     }
+  },
+  "dense_tuning": {
+    "weights": {
+      "dense": 0.0,
+      "char": 1.0,
+      "rrf_k": 5
+    },
+    "dev": {
+      "recall@5": 0.887,
+      "mrr": 0.861,
+      "ndcg@5": 0.808
+    },
+    "grid_size": 30
   }
 }

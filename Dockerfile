@@ -5,7 +5,8 @@ FROM python:3.13-slim AS build
 WORKDIR /src
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install --no-cache-dir --prefix=/install .
+# The pgvector extra lets the same image read its corpus from Postgres (see docker-compose.yml).
+RUN pip install --no-cache-dir --prefix=/install ".[pgvector]"
 
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
