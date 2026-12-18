@@ -164,7 +164,10 @@ HYBRID_WEIGHTS = {"bm25": 0.0, "char": 1.0, "facet": 3.0, "dense": 0.0}
 RRF_K = 5
 # Weights for the dense signal, per embedder, chosen on the dev split only (eval/run_eval.py --tune-dense).
 # An embedder that isn't listed gets dense weight 0, so the hybrid ranking is the three-signal one.
-TUNED_DENSE: dict[str, dict[str, float]] = {}
+TUNED_DENSE: dict[str, dict[str, float]] = {
+    # Chosen on dev in CI run 50196472645 (commit 618cf60). On the held-out splits it was mixed: see the README.
+    "fastembed:BAAI/bge-small-en-v1.5": {"dense": 0.5, "char": 1.0, "rrf_k": 5},
+}
 
 
 def tuned_weights(embedder: str) -> dict[str, float]:

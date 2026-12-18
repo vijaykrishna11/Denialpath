@@ -249,8 +249,26 @@ Dense retrieval with the default hashing embedder, alone and inside the fusion:
 
 On its own the hashing embedder does about as well as BM25, and a grid over its fusion weight on dev
 (`python -m eval.run_eval --tune-dense`) gave it weight 0, so the default hybrid ranking is unchanged.
-CI runs the same tuning with the bge-small model (the "Retrieval with a semantic embedder" job, results
-in the job summary). Served from pgvector, the rankings matched exact in-memory search on every split
+
+CI runs the same tuning with the semantic model, bge-small-en-v1.5 (the "Retrieval with a semantic
+embedder" job; these numbers are from
+[run 50196472645](https://github.com/vijaykrishna11/Denialpath/actions/runs/50196472645)). The dev grid
+gave it weight 0.5:
+
+| Split | Dense only (bge-small) R@5 / MRR / nDCG@5 | Hybrid, 3 signals, nDCG@5 | Hybrid + bge-small, nDCG@5 |
+|---|---|---|---|
+| dev (tuned on) | 0.517 / 0.721 / 0.521 | 0.808 | 0.809 |
+| dev2 | 0.553 / 0.751 / 0.563 | 0.832 | 0.845 |
+| test_heldout | 0.512 / 0.664 / 0.494 | 0.763 | 0.752 |
+| test_ocr | 0.444 / 0.443 / 0.347 | 0.726 | 0.716 |
+| test2 | 0.459 / 0.666 / 0.464 | 0.779 | 0.777 |
+| test3 | 0.453 / 0.634 / 0.455 | 0.752 | 0.766 |
+
+Alone, the semantic model ranks better than the hashing embedder on dev, test_heldout, test_ocr and test3,
+but not on test2. Added to the fusion it helps on test3 and hurts slightly on test_heldout and test_ocr, so
+it isn't the default. With 29 passages the facets settle most of the ranking; the dense signal should matter
+more once coverage determinations are added to the corpus. `DENIALPATH_EMBEDDER=fastembed` turns it on with
+the dev-chosen weight. Served from pgvector, the rankings matched exact in-memory search on every split
 run (dev, test_heldout and test3, in `eval/results/retrieval_hashing_pgvector.json`), and CI's tests check
 the same thing against a real Postgres service container.
 

@@ -49,7 +49,7 @@ from denialpath.draft.drafter import build_draft, build_summary  # noqa: E402
 from denialpath.draft.verify import check_sentence  # noqa: E402
 from denialpath.extract import extract  # noqa: E402
 from denialpath.models import DraftSentence, ItemType  # noqa: E402
-from denialpath.retrieval.search import load_index, search  # noqa: E402
+from denialpath.retrieval.search import HYBRID_WEIGHTS, RRF_K, load_index, search  # noqa: E402
 from denialpath.rules.engine import compute_deadlines  # noqa: E402
 from eval.metrics import FIELDS, field_correct, mrr, ndcg_at_k, recall_at_k  # noqa: E402
 
@@ -162,6 +162,9 @@ def _retrieval_scores(letters: list[dict], preds: dict, **kw) -> dict:
 
 def eval_retrieval(letters: list[dict], preds: dict, dense_weights: dict | None = None) -> dict:
     out = {mode: _retrieval_scores(letters, preds, mode=mode) for mode in MODES}
+    # "hybrid" stays the three-signal baseline even for an embedder that has tuned dense weights.
+    out["hybrid"] = _retrieval_scores(letters, preds, mode="hybrid", weights={**HYBRID_WEIGHTS, "dense": 0.0},
+                                      rrf_k=RRF_K)
     if dense_weights is not None:
         w = {k: v for k, v in dense_weights.items() if k != "rrf_k"}
         out["hybrid+dense"] = _retrieval_scores(letters, preds, mode="hybrid", weights=w,
